@@ -3,22 +3,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import {
-  createChallengeToken,
-  createPasskeyStore,
-  encodePasskeysForEnv,
-  issueAdminSessionToken,
-  toBase64Url,
-  verifyAdminSessionToken,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-} from './server/webauthn.ts';
 import {
   inspectApkMetadata,
   type ApkFileEntrySummary,
@@ -31,22 +21,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isProd = process.env.NODE_ENV === 'production';
 const port = Number(process.env.PORT || 3000);
-
-// Ensure primary & all forked cluster workers share an identical HMAC secret
-if (!process.env.FOCUSOS_INTERNAL_HMAC_SECRET) {
-  const seed =
-    process.env.ADMIN_PASSKEY?.trim() ||
-    process.env.ADMIN_PASSKEYS?.trim() ||
-    '';
-  process.env.FOCUSOS_INTERNAL_HMAC_SECRET =
-    process.env.ADMIN_SESSION_SECRET?.trim() ||
-    (seed
-      ? crypto
-          .createHash('sha256')
-          .update(`focusos-session:${seed}`)
-          .digest('hex')
-      : crypto.randomBytes(32).toString('hex'));
-}
 
 // ---------------------------------------------------------------------------
 // 1. Cluster Load Balancing (Production multi-worker round-robin)
@@ -173,32 +147,58 @@ interface VirtualBinarySource {
   downloadName: string;
 }
 
+function getCandidateBaseDirs(): string[] {
+  const cwd = process.cwd();
+  const raw = isProd
+    ? [
+        path.join(__dirname, 'dist'),
+        path.join(cwd, 'dist'),
+        path.join(__dirname, 'public'),
+        path.join(cwd, 'public'),
+        __dirname,
+        cwd,
+      ]
+    : [
+        path.join(__dirname, 'public'),
+        path.join(cwd, 'public'),
+        __dirname,
+        cwd,
+      ];
+  return Array.from(new Set(raw.map((d) => path.resolve(d))));
+}
+
 function resolveBinaryOrParts(requestedPath: string): VirtualBinarySource | null {
   const cleanRel = requestedPath.replace(/^\/+/, '');
   if (!cleanRel || cleanRel.includes('..') || cleanRel.includes('\0')) {
     return null;
   }
 
-  const candidateDirs = isProd
-    ? [path.join(__dirname, 'dist'), path.join(__dirname, 'public')]
-    : [path.join(__dirname, 'public')];
+  const candidateDirs = getCandidateBaseDirs();
+  const fileBaseName = path.basename(cleanRel);
 
   for (const baseDir of candidateDirs) {
-    const directFile = path.join(baseDir, cleanRel);
-    if (fs.existsSync(directFile) && fs.statSync(directFile).isFile()) {
-      const stat = fs.statSync(directFile);
-      return {
-        parts: [{ filePath: directFile, size: stat.size, start: 0, end: stat.size - 1 }],
-        totalSize: stat.size,
-        downloadName: path.basename(cleanRel),
-      };
+    const directCandidates = [
+      path.join(baseDir, cleanRel),
+      path.join(baseDir, 'downloads', fileBaseName),
+      path.join(baseDir, 'apk', fileBaseName),
+      path.join(baseDir, 'releases', fileBaseName),
+    ];
+
+    for (const directFile of directCandidates) {
+      if (fs.existsSync(directFile) && fs.statSync(directFile).isFile()) {
+        const stat = fs.statSync(directFile);
+        if (stat.size > 0) {
+          return {
+            parts: [{ filePath: directFile, size: stat.size, start: 0, end: stat.size - 1 }],
+            totalSize: stat.size,
+            downloadName: fileBaseName,
+          };
+        }
+      }
     }
 
-    // Look for split .part001, .part002, ... files alongside or inside public/downloads
-    const partRoots = [
-      directFile,
-      path.join(baseDir, 'downloads', path.basename(cleanRel)),
-    ];
+    // Look for split .part001, .part002, ... files alongside or inside downloads/apk/releases
+    const partRoots = directCandidates;
 
     for (const rootBase of partRoots) {
       const parentDir = path.dirname(rootBase);
@@ -207,7 +207,10 @@ function resolveBinaryOrParts(requestedPath: string): VirtualBinarySource | null
 
       const partFiles = fs
         .readdirSync(parentDir)
-        .filter((name) => name.startsWith(`${baseName}.part`) && /^\.part\d{3,}$/.test(name.slice(baseName.length)))
+        .filter(
+          (name) =>
+            name.startsWith(`${baseName}.part`) && /^\.part\d{3,}$/.test(name.slice(baseName.length)),
+        )
         .sort();
 
       if (partFiles.length > 0) {
@@ -229,10 +232,57 @@ function resolveBinaryOrParts(requestedPath: string): VirtualBinarySource | null
           return {
             parts,
             totalSize: offset,
-            downloadName: path.basename(cleanRel),
+            downloadName: fileBaseName,
           };
         }
       }
+    }
+  }
+
+  return null;
+}
+
+function findAvailableApkPath(): string | null {
+  const candidateDirs = getCandidateBaseDirs();
+
+  const preferredPaths = [
+    '/Evolve.apk',
+    '/evolve.apk',
+    '/Evolve-release.apk',
+    '/Evolve-debug.apk',
+    '/app-release.apk',
+    '/app-debug.apk',
+    '/FocusOS-debug.apk',
+  ];
+
+  for (const p of preferredPaths) {
+    if (resolveBinaryOrParts(p)) {
+      return p;
+    }
+  }
+
+  for (const baseDir of candidateDirs) {
+    const scanDirs = [
+      { dir: baseDir, prefix: '/' },
+      { dir: path.join(baseDir, 'downloads'), prefix: '/downloads/' },
+      { dir: path.join(baseDir, 'apk'), prefix: '/apk/' },
+      { dir: path.join(baseDir, 'releases'), prefix: '/releases/' },
+    ];
+    for (const { dir, prefix } of scanDirs) {
+      if (!fs.existsSync(dir)) continue;
+      const entries = fs.readdirSync(dir).sort();
+      const directApk = entries.find((name) => {
+        if (!/\.apk$/i.test(name)) return false;
+        try {
+          const st = fs.statSync(path.join(dir, name));
+          return st.isFile() && st.size > 0;
+        } catch {
+          return false;
+        }
+      });
+      if (directApk) return `${prefix}${directApk}`;
+      const partApk = entries.find((name) => /\.apk\.part001$/i.test(name));
+      if (partApk) return `${prefix}${partApk.replace(/\.part001$/i, '')}`;
     }
   }
 
@@ -271,6 +321,7 @@ interface ApkDigestInfo {
   minAndroidLabel: string | null;
   fileCount: number | null;
   entries: ApkFileEntrySummary[] | null;
+  downloadUrl: string | null;
 }
 
 interface CachedApkDigest {
@@ -294,6 +345,7 @@ async function getApkDigestInfo(requestedApkPath = '/Evolve.apk'): Promise<ApkDi
       minAndroidLabel: null,
       fileCount: null,
       entries: null,
+      downloadUrl: null,
     };
   }
 
@@ -314,17 +366,28 @@ async function getApkDigestInfo(requestedApkPath = '/Evolve.apk'): Promise<ApkDi
 
   let sha256: string | null = null;
 
-  // Check if a verified .parts.json manifest already holds the SHA-256
+  // Check if a verified .parts.json manifest already holds the SHA-256 (only if newer than parts)
   if (source.parts.length > 0) {
     const firstPart = source.parts[0].filePath;
     const manifestPath = firstPart.replace(/\.part\d{3,}$/, '.parts.json');
     if (manifestPath !== firstPart && fs.existsSync(manifestPath)) {
       try {
+        const manifestMtime = fs.statSync(manifestPath).mtimeMs;
+        const maxPartMtime = Math.max(
+          ...source.parts.map((p) => {
+            try {
+              return fs.statSync(p.filePath).mtimeMs;
+            } catch {
+              return 0;
+            }
+          }),
+        );
         const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
           totalBytes?: number;
           sha256?: string;
         };
         if (
+          manifestMtime >= maxPartMtime &&
           manifest.totalBytes === source.totalSize &&
           typeof manifest.sha256 === 'string' &&
           /^[a-f0-9]{64}$/i.test(manifest.sha256)
@@ -347,9 +410,12 @@ async function getApkDigestInfo(requestedApkPath = '/Evolve.apk'): Promise<ApkDi
   }
 
   const parsed: ParsedApkMetadata = inspectApkMetadata(source.parts, source.totalSize);
+  const canonicalName = source.downloadName.toLowerCase().endsWith('.apk')
+    ? 'Evolve.apk'
+    : source.downloadName;
   const info: ApkDigestInfo = {
     available: true,
-    fileName: source.downloadName,
+    fileName: canonicalName,
     sizeBytes: source.totalSize,
     sha256,
     packageName: parsed.packageName,
@@ -358,6 +424,7 @@ async function getApkDigestInfo(requestedApkPath = '/Evolve.apk'): Promise<ApkDi
     minAndroidLabel: parsed.minAndroidLabel,
     fileCount: parsed.fileCount,
     entries: parsed.entries,
+    downloadUrl: '/Evolve.apk',
   };
 
   cachedApkDigest = {
@@ -522,215 +589,6 @@ function getMimeType(filePath: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// 4B. Developer Gift & 12-Digit Device Fingerprint Store (Multi-Worker Safe)
-// ---------------------------------------------------------------------------
-type GiftCategory =
-  | 'subscription'
-  | 'timer_skin'
-  | 'room_perk'
-  | 'feature_unlock'
-  | 'random_gift';
-
-interface DeviceGift {
-  id: string;
-  fingerprint: string;
-  category: GiftCategory;
-  title: string;
-  message: string;
-  payload: Record<string, unknown>;
-  createdAt: string;
-  expiresAt: string | null;
-  claimedAt: string | null;
-  sender: string;
-}
-
-const VALID_GIFT_CATEGORIES: ReadonlySet<string> = new Set([
-  'subscription',
-  'timer_skin',
-  'room_perk',
-  'feature_unlock',
-  'random_gift',
-]);
-
-const MAX_GIFTS_STORED = 5_000;
-const GIFTS_STORE_PATH = process.env.GIFTS_STORE_PATH?.trim()
-  ? path.resolve(process.env.GIFTS_STORE_PATH.trim())
-  : path.join(__dirname, 'data', 'gifts.json');
-
-let cachedGiftsList: DeviceGift[] = [];
-let cachedGiftsMtimeMs = -1;
-
-function normalizeFingerprint(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const digits = raw.replace(/[\s-]+/g, '').trim();
-  return /^\d{12}$/.test(digits) ? digits : null;
-}
-
-function readGiftsFromDisk(): DeviceGift[] {
-  try {
-    const stat = fs.statSync(GIFTS_STORE_PATH);
-    if (stat.mtimeMs === cachedGiftsMtimeMs) {
-      return cachedGiftsList;
-    }
-    const raw = fs.readFileSync(GIFTS_STORE_PATH, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      cachedGiftsList = parsed.filter(
-        (item): item is DeviceGift =>
-          Boolean(item) &&
-          typeof item.id === 'string' &&
-          typeof item.fingerprint === 'string' &&
-          typeof item.title === 'string',
-      );
-    } else {
-      cachedGiftsList = [];
-    }
-    cachedGiftsMtimeMs = stat.mtimeMs;
-    return cachedGiftsList;
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException)?.code;
-    if (code === 'ENOENT') {
-      cachedGiftsList = [];
-      cachedGiftsMtimeMs = 0;
-      return cachedGiftsList;
-    }
-    return cachedGiftsList;
-  }
-}
-
-function writeGiftsToDisk(gifts: DeviceGift[]) {
-  const dir = path.dirname(GIFTS_STORE_PATH);
-  fs.mkdirSync(dir, { recursive: true });
-
-  // Evict oldest claimed/expired items first if approaching storage cap
-  let bounded = gifts;
-  if (bounded.length > MAX_GIFTS_STORED) {
-    const active = bounded.filter((g) => !g.claimedAt);
-    const claimed = bounded.filter((g) => Boolean(g.claimedAt));
-    bounded = [...claimed, ...active].slice(-MAX_GIFTS_STORED);
-  }
-
-  const tmpPath = `${GIFTS_STORE_PATH}.${process.pid}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(bounded, null, 2), 'utf8');
-  fs.renameSync(tmpPath, GIFTS_STORE_PATH);
-  try {
-    cachedGiftsMtimeMs = fs.statSync(GIFTS_STORE_PATH).mtimeMs;
-  } catch {
-    cachedGiftsMtimeMs = Date.now();
-  }
-  cachedGiftsList = bounded;
-}
-
-function isGiftExpired(gift: DeviceGift, nowMs = Date.now()): boolean {
-  if (!gift.expiresAt) return false;
-  const exp = Date.parse(gift.expiresAt);
-  return Number.isFinite(exp) && exp <= nowMs;
-}
-
-const PASSKEYS_STORE_PATH = process.env.PASSKEYS_STORE_PATH?.trim()
-  ? path.resolve(process.env.PASSKEYS_STORE_PATH.trim())
-  : path.join(path.dirname(GIFTS_STORE_PATH), 'passkeys.json');
-const passkeyStore = createPasskeyStore(
-  PASSKEYS_STORE_PATH,
-  () => process.env.ADMIN_PASSKEYS,
-);
-
-function getSessionHmacSecret(): string {
-  return process.env.FOCUSOS_INTERNAL_HMAC_SECRET || 'focusos-dev-hmac-fallback';
-}
-
-function resolveWebAuthnRpAndOrigin(req: Request): { rpId: string; origin: string } {
-  const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
-  if (originHeader) {
-    try {
-      const parsed = new URL(originHeader);
-      return {
-        rpId: parsed.hostname,
-        origin: parsed.origin,
-      };
-    } catch {
-      // Fall back to request host
-    }
-  }
-  const protoHeader = String(req.headers['x-forwarded-proto'] || (req.secure ? 'https' : 'http'))
-    .split(',')[0]
-    .trim();
-  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000')
-    .split(',')[0]
-    .trim();
-  const rpId = hostHeader.replace(/:\d+$/, '');
-  return {
-    rpId,
-    origin: `${protoHeader}://${hostHeader}`,
-  };
-}
-
-function getEffectiveAdminPasskey(): { passkey: string | null; devFallback: boolean } {
-  const configured = process.env.ADMIN_PASSKEY?.trim();
-  if (configured && configured.length >= 6 && configured !== 'CHANGE_ME_STRONG_PASSKEY') {
-    return { passkey: configured, devFallback: false };
-  }
-  if (!isProd) {
-    return { passkey: 'focusos-dev-admin', devFallback: true };
-  }
-  return { passkey: null, devFallback: false };
-}
-
-function verifyBearerPasskey(authHeader: string | undefined, expected: string | null): boolean {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
-  const supplied = authHeader.slice(7).trim();
-  if (!supplied) return false;
-
-  // 1. Check short-lived HMAC-signed WebAuthn passkey session token (15-min TTL)
-  if (supplied.startsWith('adm_')) {
-    const claims = verifyAdminSessionToken(supplied, getSessionHmacSecret());
-    if (claims) {
-      // Ensure the passkey credential has not since been revoked
-      const registered = passkeyStore.read();
-      if (registered.some((pk) => pk.id === claims.credId)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  // 2. Fall back to bootstrap/recovery ADMIN_PASSKEY secret
-  if (!expected) return false;
-  const suppliedDigest = crypto.createHash('sha256').update(supplied).digest();
-  const expectedDigest = crypto.createHash('sha256').update(expected).digest();
-  return crypto.timingSafeEqual(suppliedDigest, expectedDigest);
-}
-
-function applyAdminCors(req: Request, res: Response) {
-  const rawAllowed = process.env.ADMIN_CORS_ORIGIN?.trim() || '';
-  if (!rawAllowed) return;
-  const origin = req.headers.origin;
-  if (rawAllowed === '*') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  } else if (origin) {
-    const allowList = rawAllowed
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (allowList.includes(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Vary', 'Origin');
-    }
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-  res.setHeader('Access-Control-Max-Age', '600');
-}
-
-function applyGiftPublicCors(res: Response) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Max-Age', '600');
-  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-}
-
-// ---------------------------------------------------------------------------
 // 5. Express Application & HTTP Server Setup
 // ---------------------------------------------------------------------------
 async function startHttpServer() {
@@ -794,10 +652,10 @@ async function startHttpServer() {
     });
   });
 
-  // Rate-limit tiers
+  // Rate-limit tiers (allow generous Range/resume requests for APK downloads)
   const downloadRateLimiter = createRateLimiter({
     windowMs: 10 * 60 * 1000,
-    maxRequests: Number(process.env.APK_RATE_LIMIT_MAX || 15),
+    maxRequests: Math.max(Number(process.env.APK_RATE_LIMIT_MAX || 60), 60),
     tierName: 'apk-download',
   });
 
@@ -811,12 +669,6 @@ async function startHttpServer() {
     windowMs: 60 * 1000,
     maxRequests: Number(process.env.RATE_LIMIT_MAX || 120),
     tierName: 'page-route',
-  });
-
-  const adminRateLimiter = createRateLimiter({
-    windowMs: 60 * 1000,
-    maxRequests: Number(process.env.ADMIN_RATE_LIMIT_MAX || 60),
-    tierName: 'admin-api',
   });
 
   // Block direct access to internal split metadata, raw chunks, sourcemaps, data store, or source/config files
@@ -838,16 +690,10 @@ async function startHttpServer() {
   // Pre-install APK integrity metadata & SHA-256 checksum endpoint
   app.get('/api/apk-info', pageRateLimiter, async (_req, res) => {
     try {
-      let info = await getApkDigestInfo('/Evolve.apk');
-      if (!info.available) {
-        info = await getApkDigestInfo('/Evolve-debug.apk');
-      }
-      if (!info.available) {
-        info = await getApkDigestInfo('/FocusOS-debug.apk');
-      }
-      if (!info.available) {
-        info = { ...info, fileName: 'Evolve.apk' };
-      }
+      const detectedPath = findAvailableApkPath();
+      const info = detectedPath
+        ? await getApkDigestInfo(detectedPath)
+        : await getApkDigestInfo('/Evolve.apk');
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json(info);
     } catch {
@@ -863,617 +709,119 @@ async function startHttpServer() {
         minAndroidLabel: null,
         fileCount: null,
         entries: null,
+        downloadUrl: null,
       });
     }
-  });
-
-  // -------------------------------------------------------------------------
-  // Android App Device-Fingerprint Gift Delivery API (/api/gifts/*)
-  // -------------------------------------------------------------------------
-  const giftJsonParser = express.json({ limit: '64kb' });
-
-  app.options(/^\/api\/gifts(?:\/.*)?$/, (req, res) => {
-    applyGiftPublicCors(res);
-    res.status(204).end();
-  });
-
-  app.get('/api/gifts/:fingerprint', pageRateLimiter, (req, res) => {
-    applyGiftPublicCors(res);
-    res.setHeader('Cache-Control', 'no-store');
-
-    const fingerprint = normalizeFingerprint(req.params.fingerprint);
-    if (!fingerprint) {
-      res.status(400).json({
-        error: 'INVALID_FINGERPRINT',
-        message: 'Device fingerprint must be exactly 12 numeric digits.',
-      });
-      return;
-    }
-
-    const includeClaimed = req.query.includeClaimed === '1' || req.query.includeClaimed === 'true';
-    const nowMs = Date.now();
-    const allGifts = readGiftsFromDisk();
-    const matching = allGifts.filter((g) => {
-      if (g.fingerprint !== fingerprint) return false;
-      if (isGiftExpired(g, nowMs)) return false;
-      if (!includeClaimed && g.claimedAt) return false;
-      return true;
-    });
-
-    res.status(200).json({
-      fingerprint,
-      serverTime: new Date(nowMs).toISOString(),
-      count: matching.length,
-      gifts: matching,
-    });
-  });
-
-  app.post('/api/gifts/:fingerprint/claim', pageRateLimiter, giftJsonParser, (req, res) => {
-    applyGiftPublicCors(res);
-    res.setHeader('Cache-Control', 'no-store');
-
-    const fingerprint = normalizeFingerprint(req.params.fingerprint);
-    if (!fingerprint) {
-      res.status(400).json({
-        error: 'INVALID_FINGERPRINT',
-        message: 'Device fingerprint must be exactly 12 numeric digits.',
-      });
-      return;
-    }
-
-    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
-      giftId?: unknown;
-      claimAll?: unknown;
-    };
-    const targetGiftId = typeof body.giftId === 'string' ? body.giftId.trim() : '';
-    const claimAll = body.claimAll === true;
-
-    const nowMs = Date.now();
-    const nowIso = new Date(nowMs).toISOString();
-    const gifts = readGiftsFromDisk().map((g) => ({ ...g }));
-    const claimedNow: DeviceGift[] = [];
-
-    for (const gift of gifts) {
-      if (gift.fingerprint !== fingerprint) continue;
-      if (gift.claimedAt || isGiftExpired(gift, nowMs)) continue;
-
-      if (claimAll || (targetGiftId && gift.id === targetGiftId) || (!targetGiftId && claimedNow.length === 0)) {
-        gift.claimedAt = nowIso;
-        claimedNow.push(gift);
-        if (!claimAll) break;
-      }
-    }
-
-    if (claimedNow.length > 0) {
-      writeGiftsToDisk(gifts);
-    }
-
-    res.status(200).json({
-      ok: true,
-      fingerprint,
-      claimedCount: claimedNow.length,
-      claimed: claimedNow,
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Developer Admin Gift Console API (/api/admin/*)
-  // -------------------------------------------------------------------------
-  app.options(/^\/api\/admin(?:\/.*)?$/, (req, res) => {
-    applyAdminCors(req, res);
-    res.status(204).end();
-  });
-
-  app.get('/api/admin/status', adminRateLimiter, (req, res) => {
-    applyAdminCors(req, res);
-    res.setHeader('Cache-Control', 'no-store');
-    const { passkey, devFallback } = getEffectiveAdminPasskey();
-    const passkeys = passkeyStore.read();
-    res.status(200).json({
-      configured: Boolean(passkey) || passkeys.length > 0,
-      isProd,
-      devFallback,
-      corsEnabled: Boolean(process.env.ADMIN_CORS_ORIGIN?.trim()),
-      passkeyCount: passkeys.length,
-    });
-  });
-
-  const requireAdminAuth = (req: Request, res: Response, next: NextFunction) => {
-    applyAdminCors(req, res);
-    res.setHeader('Cache-Control', 'no-store');
-
-    const { passkey } = getEffectiveAdminPasskey();
-    const passkeyCount = passkeyStore.read().length;
-    if (!passkey && passkeyCount === 0) {
-      res.status(503).json({
-        error: 'ADMIN_PASSKEY_NOT_CONFIGURED',
-        message: 'Set ADMIN_PASSKEY in Render Environment Variables to unlock Developer Admin.',
-      });
-      return;
-    }
-
-    if (!verifyBearerPasskey(req.headers.authorization, passkey)) {
-      res.status(401).json({
-        error: 'UNAUTHORIZED',
-        message: 'Invalid or expired developer admin passkey.',
-      });
-      return;
-    }
-
-    next();
-  };
-
-  app.post('/api/admin/verify', adminRateLimiter, requireAdminAuth, (_req, res) => {
-    const gifts = readGiftsFromDisk();
-    const pending = gifts.filter((g) => !g.claimedAt && !isGiftExpired(g)).length;
-    res.status(200).json({
-      ok: true,
-      stats: {
-        total: gifts.length,
-        pending,
-        claimed: gifts.filter((g) => Boolean(g.claimedAt)).length,
-      },
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // Hardware Passkey (WebAuthn / FIDO2) Biometric Admin Authentication
-  // -------------------------------------------------------------------------
-  app.post('/api/admin/passkey/auth-options', adminRateLimiter, (req, res) => {
-    applyAdminCors(req, res);
-    res.setHeader('Cache-Control', 'no-store');
-
-    const registered = passkeyStore.read();
-    if (registered.length === 0) {
-      res.status(400).json({
-        error: 'NO_PASSKEYS_ENROLLED',
-        message: 'No hardware passkey enrolled yet. Unlock once with your secret to register one.',
-      });
-      return;
-    }
-
-    const { rpId, origin } = resolveWebAuthnRpAndOrigin(req);
-    const { challenge, challengeToken } = createChallengeToken(
-      'auth',
-      rpId,
-      origin,
-      getSessionHmacSecret(),
-    );
-
-    res.status(200).json({
-      rpId,
-      challenge,
-      challengeToken,
-      timeout: 60_000,
-      userVerification: 'preferred',
-      allowCredentials: registered.map((pk) => ({
-        id: pk.id,
-        type: 'public-key',
-        transports: pk.transports,
-      })),
-    });
-  });
-
-  app.post('/api/admin/passkey/auth-verify', adminRateLimiter, giftJsonParser, (req, res) => {
-    applyAdminCors(req, res);
-    res.setHeader('Cache-Control', 'no-store');
-
-    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
-      challengeToken?: unknown;
-      id?: unknown;
-      response?: {
-        clientDataJSON?: unknown;
-        authenticatorData?: unknown;
-        signature?: unknown;
-      };
-    };
-
-    if (
-      typeof body.challengeToken !== 'string' ||
-      typeof body.id !== 'string' ||
-      !body.response ||
-      typeof body.response.clientDataJSON !== 'string' ||
-      typeof body.response.authenticatorData !== 'string' ||
-      typeof body.response.signature !== 'string'
-    ) {
-      res.status(400).json({
-        error: 'INVALID_ASSERTION',
-        message: 'Malformed WebAuthn authentication payload.',
-      });
-      return;
-    }
-
-    try {
-      const existing = passkeyStore.read();
-      const { passkey, newSignCount } = verifyAuthenticationResponse({
-        challengeToken: body.challengeToken,
-        id: body.id,
-        clientDataJSON: body.response.clientDataJSON,
-        authenticatorData: body.response.authenticatorData,
-        signature: body.response.signature,
-        storedPasskeys: existing,
-        secret: getSessionHmacSecret(),
-      });
-
-      const updated = existing.map((item) =>
-        item.id === passkey.id
-          ? {
-              ...item,
-              signCount: Math.max(item.signCount, newSignCount),
-              lastUsedAt: new Date().toISOString(),
-            }
-          : item,
-      );
-      passkeyStore.write(updated);
-
-      const sessionToken = issueAdminSessionToken(passkey.id, getSessionHmacSecret());
-      res.status(200).json({
-        ok: true,
-        sessionToken,
-        expiresInSeconds: 900,
-        passkeyLabel: passkey.label,
-      });
-    } catch (err) {
-      res.status(401).json({
-        error: 'PASSKEY_AUTH_FAILED',
-        message: err instanceof Error ? err.message : 'Passkey verification failed.',
-      });
-    }
-  });
-
-  app.get('/api/admin/passkeys', adminRateLimiter, requireAdminAuth, (_req, res) => {
-    const listWithStatus = passkeyStore.readWithStatus();
-    const list = listWithStatus.map((pk) => ({
-      id: pk.id,
-      label: pk.label,
-      alg: pk.alg,
-      transports: pk.transports,
-      createdAt: pk.createdAt,
-      lastUsedAt: pk.lastUsedAt,
-      pinnedInEnv: pk.pinnedInEnv,
-    }));
-    res.status(200).json({
-      passkeys: list,
-      envExportValue: encodePasskeysForEnv(listWithStatus),
-      allPinned: listWithStatus.length > 0 && listWithStatus.every((pk) => pk.pinnedInEnv),
-    });
-  });
-
-  app.post('/api/admin/passkey/register-options', adminRateLimiter, requireAdminAuth, (req, res) => {
-    const { rpId, origin } = resolveWebAuthnRpAndOrigin(req);
-    const { challenge, challengeToken } = createChallengeToken(
-      'register',
-      rpId,
-      origin,
-      getSessionHmacSecret(),
-    );
-    const existing = passkeyStore.read();
-    const userHandle = toBase64Url(crypto.createHash('sha256').update('focusos-developer-admin').digest().subarray(0, 16));
-
-    res.status(200).json({
-      rp: { name: 'Evolve Developer Admin', id: rpId },
-      user: {
-        id: userHandle,
-        name: 'phantomstrange',
-        displayName: 'Phantomstrange (Evolve Admin)',
-      },
-      challenge,
-      challengeToken,
-      pubKeyCredParams: [
-        { type: 'public-key', alg: -7 }, // ES256 (Android Fingerprint / Face ID / Touch ID)
-        { type: 'public-key', alg: -257 }, // RS256 fallback
-      ],
-      timeout: 60_000,
-      attestation: 'none',
-      authenticatorSelection: {
-        residentKey: 'preferred',
-        userVerification: 'preferred',
-      },
-      excludeCredentials: existing.map((pk) => ({
-        id: pk.id,
-        type: 'public-key',
-        transports: pk.transports,
-      })),
-    });
-  });
-
-  app.post(
-    '/api/admin/passkey/register-verify',
-    adminRateLimiter,
-    requireAdminAuth,
-    giftJsonParser,
-    (req, res) => {
-      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
-        challengeToken?: unknown;
-        label?: unknown;
-        id?: unknown;
-        rawId?: unknown;
-        response?: {
-          clientDataJSON?: unknown;
-          attestationObject?: unknown;
-          transports?: unknown;
-        };
-      };
-
-      if (
-        typeof body.challengeToken !== 'string' ||
-        typeof body.id !== 'string' ||
-        typeof body.rawId !== 'string' ||
-        !body.response ||
-        typeof body.response.clientDataJSON !== 'string' ||
-        typeof body.response.attestationObject !== 'string'
-      ) {
-        res.status(400).json({
-          error: 'INVALID_ATTESTATION',
-          message: 'Malformed WebAuthn registration payload.',
-        });
-        return;
-      }
-
-      try {
-        const stored = verifyRegistrationResponse({
-          challengeToken: body.challengeToken,
-          id: body.id,
-          rawId: body.rawId,
-          clientDataJSON: body.response.clientDataJSON,
-          attestationObject: body.response.attestationObject,
-          transports: Array.isArray(body.response.transports)
-            ? body.response.transports.filter((t): t is string => typeof t === 'string')
-            : [],
-          label: typeof body.label === 'string' ? body.label : 'Developer Device',
-          secret: getSessionHmacSecret(),
-        });
-
-        const existing = passkeyStore.read().filter((pk) => pk.id !== stored.id);
-        const merged = [...existing, stored];
-        passkeyStore.write(merged);
-        const statusMatch = passkeyStore.readWithStatus().find((pk) => pk.id === stored.id);
-
-        // Upgrade current session into a short-lived passkey-bound session token as well
-        const sessionToken = issueAdminSessionToken(stored.id, getSessionHmacSecret());
-        res.status(201).json({
-          ok: true,
-          sessionToken,
-          envExportValue: encodePasskeysForEnv(merged),
-          passkey: {
-            id: stored.id,
-            label: stored.label,
-            alg: stored.alg,
-            transports: stored.transports,
-            createdAt: stored.createdAt,
-            lastUsedAt: stored.lastUsedAt,
-            pinnedInEnv: Boolean(statusMatch?.pinnedInEnv),
-          },
-        });
-      } catch (err) {
-        res.status(400).json({
-          error: 'PASSKEY_REGISTRATION_FAILED',
-          message: err instanceof Error ? err.message : 'Could not verify hardware passkey.',
-        });
-      }
-    },
-  );
-
-  app.delete('/api/admin/passkeys/:id', adminRateLimiter, requireAdminAuth, (req, res) => {
-    const rawId = req.params.id;
-    const id = typeof rawId === 'string' ? rawId.trim() : '';
-    const existingWithStatus = passkeyStore.readWithStatus();
-    const target = existingWithStatus.find((pk) => pk.id === id);
-    if (!target) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'Passkey not found.' });
-      return;
-    }
-    if (target.pinnedInEnv) {
-      res.status(409).json({
-        error: 'PINNED_IN_ENV',
-        message:
-          'This passkey is pinned in Render Environment Variable ADMIN_PASSKEYS. Update or remove ADMIN_PASSKEYS in Render to revoke it permanently.',
-      });
-      return;
-    }
-    const nextList = existingWithStatus.filter((pk) => pk.id !== id);
-    passkeyStore.write(nextList);
-    res.status(200).json({
-      ok: true,
-      deletedId: id,
-      envExportValue: encodePasskeysForEnv(nextList),
-    });
-  });
-
-  app.get('/api/admin/gifts', adminRateLimiter, requireAdminAuth, (req, res) => {
-    const rawFilter = typeof req.query.fingerprint === 'string' ? req.query.fingerprint : '';
-    const filterDigits = rawFilter.replace(/[\s-]+/g, '').trim();
-
-    const all = readGiftsFromDisk();
-    const filtered = (filterDigits
-      ? all.filter((g) => g.fingerprint.includes(filterDigits))
-      : all
-    )
-      .slice()
-      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-
-    res.status(200).json({
-      total: all.length,
-      pending: all.filter((g) => !g.claimedAt && !isGiftExpired(g)).length,
-      claimed: all.filter((g) => Boolean(g.claimedAt)).length,
-      gifts: filtered,
-    });
-  });
-
-  app.post('/api/admin/gifts', adminRateLimiter, requireAdminAuth, giftJsonParser, (req, res) => {
-    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
-      fingerprint?: unknown;
-      category?: unknown;
-      title?: unknown;
-      message?: unknown;
-      payload?: unknown;
-      expiresInDays?: unknown;
-      sender?: unknown;
-    };
-
-    const fingerprint = normalizeFingerprint(body.fingerprint);
-    if (!fingerprint) {
-      res.status(400).json({
-        error: 'INVALID_FINGERPRINT',
-        message: 'Target device fingerprint must be exactly 12 numeric digits.',
-      });
-      return;
-    }
-
-    const categoryRaw = typeof body.category === 'string' ? body.category.trim() : 'random_gift';
-    const category: GiftCategory = VALID_GIFT_CATEGORIES.has(categoryRaw)
-      ? (categoryRaw as GiftCategory)
-      : 'random_gift';
-
-    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 96) : '';
-    if (!title) {
-      res.status(400).json({
-        error: 'MISSING_TITLE',
-        message: 'Provide a concise gift title.',
-      });
-      return;
-    }
-
-    const message = typeof body.message === 'string' ? body.message.trim().slice(0, 280) : '';
-    const sender =
-      typeof body.sender === 'string' && body.sender.trim()
-        ? body.sender.trim().slice(0, 48)
-        : 'Phantomstrange';
-
-    let payload: Record<string, unknown> = {};
-    if (body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)) {
-      payload = body.payload as Record<string, unknown>;
-    } else if (typeof body.payload === 'string' && body.payload.trim()) {
-      try {
-        const parsed = JSON.parse(body.payload.trim());
-        payload =
-          parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-            ? (parsed as Record<string, unknown>)
-            : { value: parsed };
-      } catch {
-        payload = { rewardCode: body.payload.trim().slice(0, 256) };
-      }
-    }
-
-    const daysNum = Number(body.expiresInDays);
-    const expiresAt =
-      Number.isFinite(daysNum) && daysNum > 0
-        ? new Date(Date.now() + Math.min(daysNum, 3650) * 86_400_000).toISOString()
-        : null;
-
-    const newGift: DeviceGift = {
-      id: `gift_${crypto.randomBytes(6).toString('hex')}`,
-      fingerprint,
-      category,
-      title,
-      message,
-      payload,
-      createdAt: new Date().toISOString(),
-      expiresAt,
-      claimedAt: null,
-      sender,
-    };
-
-    const existing = readGiftsFromDisk();
-    const updated = [...existing, newGift];
-    writeGiftsToDisk(updated);
-
-    res.status(201).json({
-      ok: true,
-      gift: newGift,
-    });
-  });
-
-  app.delete('/api/admin/gifts/:id', adminRateLimiter, requireAdminAuth, (req, res) => {
-    const id = req.params.id?.trim();
-    if (!id) {
-      res.status(400).json({ error: 'MISSING_ID' });
-      return;
-    }
-
-    const existing = readGiftsFromDisk();
-    const nextList = existing.filter((g) => g.id !== id);
-    if (nextList.length === existing.length) {
-      res.status(404).json({ error: 'NOT_FOUND' });
-      return;
-    }
-
-    writeGiftsToDisk(nextList);
-    res.status(200).json({ ok: true, deletedId: id });
   });
 
   // APK & split-part download handler (works in both dev and production)
-  app.all(/^\/((Evolve|FocusOS)[^/]*\.apk|downloads\/[^/]+)$/i, downloadRateLimiter, async (req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.status(405).end();
-      return;
-    }
-
-    const source = resolveBinaryOrParts(req.path);
-    if (!source) {
-      next();
-      return;
-    }
-
-    const { parts, totalSize, downloadName } = source;
-    const isApk = downloadName.toLowerCase().endsWith('.apk');
-
-    res.setHeader(
-      'Content-Type',
-      isApk ? 'application/vnd.android.package-archive' : 'application/octet-stream',
-    );
-    res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
-    res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-
-    try {
-      const digest = await getApkDigestInfo(req.path);
-      if (digest.sha256) {
-        res.setHeader('X-Checksum-Sha256', digest.sha256);
+  app.all(
+    [/^\/api\/download-apk$/i, /^\/([^/]*\.apk|(?:downloads|apk|releases)\/[^/]+)$/i],
+    (req, res, next) => {
+      if (req.method === 'HEAD') {
+        next();
+        return;
       }
-    } catch {
-      // Non-fatal if checksum header calculation is skipped
-    }
-
-    const rangeHeader = req.headers.range;
-    if (rangeHeader) {
-      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
-      if (!match) {
-        res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+      downloadRateLimiter(req, res, next);
+    },
+    async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.status(405).end();
         return;
       }
 
-      const start = match[1] ? Number(match[1]) : 0;
-      const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
-
-      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= totalSize) {
-        res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+      let resolvedRequestPath = req.path === '/api/download-apk' ? '/Evolve.apk' : req.path;
+      let source = resolveBinaryOrParts(resolvedRequestPath);
+      if (!source && (req.path === '/api/download-apk' || /^\/[^/]*\.apk$/i.test(req.path))) {
+        const fallbackPath = findAvailableApkPath();
+        if (fallbackPath) {
+          resolvedRequestPath = fallbackPath;
+          source = resolveBinaryOrParts(fallbackPath);
+        }
+      }
+      if (!source) {
+        res
+          .status(404)
+          .json({ error: 'APK_NOT_FOUND', message: 'Place Evolve.apk in public/ to enable downloads.' });
         return;
       }
 
-      res.status(206);
-      res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
-      res.setHeader('Content-Length', String(end - start + 1));
+      const { parts, totalSize, downloadName } = source;
+      const isApk = downloadName.toLowerCase().endsWith('.apk');
+      const servedFileName = isApk ? 'Evolve.apk' : downloadName;
+
+      res.setHeader(
+        'Content-Type',
+        isApk ? 'application/vnd.android.package-archive' : 'application/octet-stream',
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${servedFileName}"`);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=3600, no-transform');
+
+      if (cachedApkDigest?.info.sha256) {
+        res.setHeader('X-Checksum-Sha256', cachedApkDigest.info.sha256);
+      } else if (req.method === 'HEAD') {
+        try {
+          const digest = await getApkDigestInfo(resolvedRequestPath);
+          if (digest.sha256) {
+            res.setHeader('X-Checksum-Sha256', digest.sha256);
+          }
+        } catch {
+          // Non-fatal if checksum header calculation is skipped
+        }
+      }
+
+      const pipeSafely = (stream: Readable) => {
+        res.on('close', () => {
+          if (!stream.destroyed) stream.destroy();
+        });
+        pipeline(stream, res, (err) => {
+          if (err && !res.headersSent) {
+            res.status(500).end();
+          }
+        });
+      };
+
+      const rangeHeader = req.headers.range;
+      if (rangeHeader) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+        if (!match) {
+          res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+          return;
+        }
+
+        const start = match[1] ? Number(match[1]) : 0;
+        const end = match[2] ? Math.min(Number(match[2]), totalSize - 1) : totalSize - 1;
+
+        if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= totalSize) {
+          res.status(416).setHeader('Content-Range', `bytes */${totalSize}`).end();
+          return;
+        }
+
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+
+        if (req.method === 'HEAD') {
+          res.end();
+          return;
+        }
+
+        pipeSafely(createMultiPartRangeStream(parts, start, end));
+        return;
+      }
+
+      res.status(200);
+      res.setHeader('Content-Length', String(totalSize));
 
       if (req.method === 'HEAD') {
         res.end();
         return;
       }
 
-      createMultiPartRangeStream(parts, start, end).pipe(res);
-      return;
-    }
-
-    res.status(200);
-    res.setHeader('Content-Length', String(totalSize));
-
-    if (req.method === 'HEAD') {
-      res.end();
-      return;
-    }
-
-    createMultiPartRangeStream(parts, 0, totalSize - 1).pipe(res);
-  });
+      pipeSafely(createMultiPartRangeStream(parts, 0, totalSize - 1));
+    },
+  );
 
   if (!isProd) {
     // Development mode: mount Vite middlewares

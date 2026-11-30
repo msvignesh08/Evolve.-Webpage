@@ -19,7 +19,6 @@ import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { MobileInstallBar } from './components/MobileInstallBar';
 import { FullScreenDemoPage } from './components/FullScreenDemoPage';
-import { AdminGiftPage } from './components/AdminGiftPage';
 import { LegalModal, LegalTab } from './components/LegalModal';
 import { CookieConsent } from './components/CookieConsent';
 import { DemoTab, ThemeId } from './components/focusDemoTypes';
@@ -54,11 +53,8 @@ export default function App() {
   const [simLegalModal, setSimLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [blockedPopupTrigger, setBlockedPopupTrigger] = useState(0);
 
-  // Separate full-screen Demo Page, Developer Admin Console, Legal Modal & Cookie Consent state
+  // Separate full-screen Demo Page, Legal Modal & Cookie Consent state
   const [isFullScreenDemo, setIsFullScreenDemo] = useState(false);
-  const [isAdminView, setIsAdminView] = useState<boolean>(
-    () => typeof window !== 'undefined' && window.location.hash === '#admin',
-  );
   const [siteLegalTab, setSiteLegalTab] = useState<LegalTab | null>(null);
   const [hasPriorConsent, setHasPriorConsent] = useState<boolean>(() =>
     hasStoredCookieConsentSync(),
@@ -69,7 +65,7 @@ export default function App() {
   const [apkInfo, setApkInfo] = useState<ApkInfoResponse | null>(null);
 
   const showCookieBanner =
-    !hasPriorConsent && cookieConsent === null && !isFullScreenDemo && !isAdminView;
+    !hasPriorConsent && cookieConsent === null && !isFullScreenDemo;
 
   // Hydrate encrypted local preferences on mount
   useEffect(() => {
@@ -295,29 +291,11 @@ export default function App() {
     }, 60);
   };
 
-  const openAdminView = () => {
-    setIsFullScreenDemo(false);
-    setIsAdminView(true);
-    if (window.location.hash !== '#admin') {
-      window.history.pushState({ adminView: true }, '', '#admin');
-    }
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
-  const closeAdminView = () => {
-    setIsAdminView(false);
-    if (window.location.hash === '#admin') {
-      window.history.pushState(null, '', window.location.pathname + window.location.search);
-    }
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  };
-
-  // Sync with Android hardware/gesture Back button & initial #demo-app / #admin hash
+  // Sync with Android hardware/gesture Back button & initial #demo-app hash
   useEffect(() => {
     const syncFromHash = () => {
       const h = window.location.hash;
       setIsFullScreenDemo(h === '#demo-app');
-      setIsAdminView(h === '#admin');
     };
 
     syncFromHash();
@@ -361,18 +339,6 @@ export default function App() {
     blockedPopupTrigger,
   };
 
-  if (isAdminView) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <AdminGiftPage
-          onBack={closeAdminView}
-          siteTheme={siteTheme}
-          onChangeSiteTheme={setSiteTheme}
-        />
-      </MotionConfig>
-    );
-  }
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="site-bg site-theme-scope min-h-screen text-[#f4f7fb]">
@@ -408,7 +374,6 @@ export default function App() {
           onOpenLegal={(tab) => setSiteLegalTab(tab)}
           onOpenCookiePreferences={() => setCookieModalOpen(true)}
           onDemoClick={openFullScreenDemo}
-          onOpenAdmin={openAdminView}
           siteTheme={siteTheme}
           onChangeSiteTheme={setSiteTheme}
         />

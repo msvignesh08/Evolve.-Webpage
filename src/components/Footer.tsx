@@ -8,7 +8,6 @@ interface FooterProps {
   onOpenLegal: (tab: LegalTab) => void;
   onOpenCookiePreferences: () => void;
   onDemoClick: () => void;
-  onOpenAdmin: () => void;
   siteTheme: SiteThemeId;
   onChangeSiteTheme: (theme: SiteThemeId) => void;
 }
@@ -17,7 +16,6 @@ export function Footer({
   onOpenLegal,
   onOpenCookiePreferences,
   onDemoClick,
-  onOpenAdmin,
   siteTheme,
   onChangeSiteTheme,
 }: FooterProps) {
@@ -88,13 +86,6 @@ export function Footer({
               className="cursor-pointer transition-colors hover:text-[#60a5fa] touch-manipulation"
             >
               Open Source &amp; Fonts
-            </button>
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="cursor-pointer transition-colors hover:text-[#60a5fa] touch-manipulation"
-            >
-              Developer Admin
             </button>
           </nav>
 

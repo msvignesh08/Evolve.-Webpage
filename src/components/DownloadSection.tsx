@@ -22,8 +22,6 @@ interface DownloadSectionProps {
 
 type InspectorTab = 'package' | 'screens' | 'permissions' | 'files';
 
-const PREVIEW_SHA256 = 'c31890ff77952c2560b555d0bb1aac704217966546d97e737b4e4898a4c2f3c5';
-
 const INSTALL_STEPS = [
   {
     step: '01',
@@ -90,24 +88,31 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
   const [checking, setChecking] = useState(false);
   const [sharedFeedback, setSharedFeedback] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
+  const [refreshedApkInfo, setRefreshedApkInfo] = useState<ApkInfoResponse | null>(null);
 
-  const displaySha256 = apkInfo?.sha256 || PREVIEW_SHA256;
+  const effectiveApkInfo = refreshedApkInfo ?? apkInfo;
+  const liveSha256 = effectiveApkInfo?.sha256 || null;
+  const isApkReady = Boolean(effectiveApkInfo?.available);
+  const downloadHref = effectiveApkInfo?.downloadUrl || '/Evolve.apk';
+  const isEmbedded = typeof window !== 'undefined' && window.self !== window.top;
   const formattedSizeMb =
-    apkInfo?.sizeBytes && apkInfo.sizeBytes > 0
-      ? `${(apkInfo.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
-      : '7.19 MB';
-  const displayApkName = apkInfo?.available ? apkInfo.fileName : 'Evolve.apk';
-  const displayPackageName = apkInfo?.packageName || 'com.vignesh.evolve';
-  const displayVersion = apkInfo?.versionName ? `v${apkInfo.versionName}` : 'v2.5.0';
+    effectiveApkInfo?.sizeBytes && effectiveApkInfo.sizeBytes > 0
+      ? `${(effectiveApkInfo.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
+      : 'Pending APK';
+  const displayApkName = 'Evolve.apk';
+  const displayPackageName = effectiveApkInfo?.packageName || 'com.vignesh.evolve';
+  const displayVersion = effectiveApkInfo?.versionName ? `v${effectiveApkInfo.versionName}` : 'v2.5.0';
   const displayVersionSuffix =
-    apkInfo?.versionCode && apkInfo.versionCode > 0 ? ` (${apkInfo.versionCode})` : '';
-  const displayMinAndroid = apkInfo?.minAndroidLabel || 'Android 8.0+';
-  const displayFileCount = apkInfo?.fileCount ?? 115;
-  const displayEntries = apkInfo?.entries && apkInfo.entries.length > 0 ? apkInfo.entries : APK_ENTRIES;
+    effectiveApkInfo?.versionCode && effectiveApkInfo.versionCode > 0 ? ` (${effectiveApkInfo.versionCode})` : '';
+  const displayMinAndroid = effectiveApkInfo?.minAndroidLabel || 'Android 8.0+';
+  const displayFileCount = effectiveApkInfo?.fileCount ?? 115;
+  const displayEntries =
+    effectiveApkInfo?.entries && effectiveApkInfo.entries.length > 0 ? effectiveApkInfo.entries : APK_ENTRIES;
 
   const handleCopySha256 = async () => {
+    if (!liveSha256) return;
     try {
-      await navigator.clipboard.writeText(displaySha256);
+      await navigator.clipboard.writeText(liveSha256);
       setCopiedHash(true);
       window.setTimeout(() => setCopiedHash(false), 1800);
     } catch {
@@ -118,43 +123,28 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
   const handleDownloadClick = async () => {
     setChecking(true);
     setApkNotice(null);
-    const candidates = apkInfo?.available
-      ? [`/${apkInfo.fileName}`, '/Evolve.apk', '/Evolve-debug.apk', '/FocusOS-debug.apk']
-      : ['/Evolve.apk', '/Evolve-debug.apk', '/FocusOS-debug.apk'];
 
     try {
-      let resolvedPath: string | null = null;
-      for (const pathCandidate of candidates) {
-        const response = await fetch(pathCandidate, { method: 'HEAD' });
-        const contentType = response.headers.get('content-type') || '';
-        const isActualBinary =
-          response.ok &&
-          !contentType.includes('text/html') &&
-          !contentType.includes('application/json');
-        if (isActualBinary) {
-          resolvedPath = pathCandidate;
-          break;
+      const infoRes = await fetch('/api/apk-info', { cache: 'no-store' });
+      if (infoRes.ok) {
+        const latest = (await infoRes.json()) as ApkInfoResponse;
+        setRefreshedApkInfo(latest);
+        if (latest.available) {
+          const targetUrl = latest.downloadUrl || '/Evolve.apk';
+          setApkNotice('Download started. Match the SHA-256 checksum below before tapping Install.');
+          setShowGuide(true);
+          window.location.assign(targetUrl);
+          return;
         }
       }
 
-      if (resolvedPath) {
-        const link = document.createElement('a');
-        link.href = resolvedPath;
-        link.download = displayApkName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setApkNotice('Download started. Match the SHA-256 checksum below before tapping Install.');
-        setShowGuide(true);
-      } else {
-        setApkNotice(
-          'Preview mode: place Evolve.apk (or split .part001+ chunks) in the public folder to enable direct HTTPS downloads and live SHA-256 verification.',
-        );
-        setShowGuide(true);
-      }
+      setApkNotice(
+        'No APK binary is uploaded on this server yet. Place Evolve.apk (or split .part001+ chunks) inside public/ to enable direct downloads.',
+      );
+      setShowGuide(true);
     } catch {
       setApkNotice(
-        'Preview mode: place Evolve.apk (or split .part001+ chunks) in the public folder to enable direct HTTPS downloads and live SHA-256 verification.',
+        'No APK binary is uploaded on this server yet. Place Evolve.apk (or split .part001+ chunks) inside public/ to enable direct downloads.',
       );
       setShowGuide(true);
     } finally {
@@ -186,7 +176,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
   };
 
   return (
-    <section id="download" className="py-12 sm:py-20">
+    <section id="download" className="scroll-mt-16 py-12 sm:scroll-mt-20 sm:py-20">
       <div className="mx-auto max-w-[1160px] px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -211,15 +201,34 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
             </div>
 
             <div className="flex w-full shrink-0 flex-col items-stretch sm:items-start lg:w-auto lg:min-w-[248px] lg:items-center">
-              <button
-                type="button"
-                onClick={handleDownloadClick}
-                disabled={checking}
-                className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:-translate-y-0.5 hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:opacity-70 lg:w-auto"
-              >
-                <span>{checking ? 'Preparing APK...' : 'Download APK'}</span>
-                <Download className="h-4 w-4" aria-hidden="true" />
-              </button>
+              {isApkReady ? (
+                <a
+                  href={downloadHref}
+                  download={displayApkName}
+                  target={isEmbedded ? '_blank' : undefined}
+                  rel={isEmbedded ? 'noopener noreferrer' : undefined}
+                  onClick={() => {
+                    setApkNotice(
+                      'Download started. Match the SHA-256 checksum below before tapping Install.',
+                    );
+                    setShowGuide(true);
+                  }}
+                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:-translate-y-0.5 hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 lg:w-auto"
+                >
+                  <span>Download APK</span>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleDownloadClick}
+                  disabled={checking}
+                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:-translate-y-0.5 hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:opacity-70 lg:w-auto"
+                >
+                  <span>{checking ? 'Checking APK...' : 'Download APK'}</span>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
 
               <div className="mt-2.5 flex items-center justify-center gap-2 text-xs text-[#91a0ba]">
                 <span>{displayMinAndroid}</span>
@@ -266,6 +275,36 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
             </div>
           </div>
 
+          <AnimatePresence>
+            {apkNotice && (
+              <motion.div
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.2 }}
+                className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#60a5fa]/30 bg-[#3b82f6]/10 px-4 py-3 text-xs leading-relaxed text-[#dce5f5]"
+              >
+                <div className="flex items-start gap-2.5">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+                  <span>{apkNotice}</span>
+                </div>
+                {isApkReady && (
+                  <a
+                    href="/api/download-apk"
+                    download={displayApkName}
+                    target={isEmbedded ? '_blank' : undefined}
+                    rel={isEmbedded ? 'noopener noreferrer' : undefined}
+                    className="shrink-0 font-semibold text-[#60a5fa] underline underline-offset-4 hover:text-white"
+                  >
+                    Direct download link
+                  </a>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* APK Package Inspector Box */}
           <div className="glass-well mt-7 rounded-[24px] p-4 sm:p-6">
             {/* APK Header Row */}
@@ -283,10 +322,17 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#34d399]/30 bg-[#10b981]/10 px-3 py-1 text-xs font-semibold text-[#34d399]">
-                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Verified APK</span>
-              </div>
+              {isApkReady ? (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#34d399]/30 bg-[#10b981]/10 px-3 py-1 text-xs font-semibold text-[#34d399]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Verified APK</span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-[#a9b6cc]">
+                  <Info className="h-3.5 w-3.5 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+                  <span>Awaiting APK</span>
+                </div>
+              )}
             </div>
 
             {/* Segmented 4-Tab Bar */}
@@ -362,21 +408,26 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                     <div className="min-w-0">
                       <p className="text-[11px] font-medium text-[#8d9cb8]">
                         SHA-256 Checksum{' '}
-                        {apkInfo?.sha256 ? (
+                        {liveSha256 ? (
                           <span className="text-[#34d399]">· Live Server Binary</span>
                         ) : (
-                          <span>· Build Fingerprint</span>
+                          <span>· Auto-computed when Evolve.apk is added</span>
                         )}
                       </p>
-                      <p className="allow-select mt-1 truncate font-mono text-xs text-[#f4f7fb]">
-                        {displaySha256}
+                      <p
+                        className={`allow-select mt-1 truncate font-mono text-xs ${
+                          liveSha256 ? 'text-[#f4f7fb]' : 'text-[#8d9cb8]'
+                        }`}
+                      >
+                        {liveSha256 || 'Place Evolve.apk in public/ to generate live SHA-256'}
                       </p>
                     </div>
 
                     <button
                       type="button"
                       onClick={handleCopySha256}
-                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs font-semibold text-[#f4f7fb] transition-colors hover:bg-white/[0.12] sm:self-auto touch-manipulation"
+                      disabled={!liveSha256}
+                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs font-semibold text-[#f4f7fb] transition-colors hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-45 sm:self-auto touch-manipulation"
                     >
                       {copiedHash ? (
                         <>
@@ -509,21 +560,6 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
               )}
             </div>
           </div>
-
-          <AnimatePresence>
-            {apkNotice && (
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 6 }}
-                transition={{ duration: 0.2 }}
-                className="mt-5 flex items-start gap-2.5 rounded-2xl border border-white/15 bg-black/30 px-4 py-3 text-xs leading-relaxed text-[#dce5f5]"
-              >
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#60a5fa]" aria-hidden="true" />
-                <span>{apkNotice}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
 
           <AnimatePresence>
             {showGuide && (

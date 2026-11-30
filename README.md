@@ -1,6 +1,6 @@
 # Evolve Website
 
-Minimalist Android focus app landing page, permissions transparency guide, and interactive 1:1 app demo, configured for GitHub and Render hosting (`evolve.onrender.com`) with built-in cluster load balancing, multi-tier rate limiting, compression, WebAuthn Passkey Admin (`#admin`), and 19–24 MB chunked binary support.
+Minimalist Android focus app landing page, permissions transparency guide, and interactive 1:1 app demo, configured for GitHub and Render hosting (`evolve.onrender.com`) with built-in cluster load balancing, multi-tier rate limiting, compression, and 19–24 MB chunked binary support.
 
 ## Local Development
 
@@ -35,11 +35,7 @@ npm run check:sizes
    - **Build Command**: `npm install --include=dev --legacy-peer-deps && npm run build`
    - **Start Command**: `npm start`
    - **Health Check Path**: `/healthz`
-3. Environment variables for `#admin` Passkey persistence across Render Free Tier restarts:
-   - `ADMIN_PASSKEY`: Bootstrap recovery secret for first setup and enrolling devices.
-   - `ADMIN_PASSKEYS`: Paste the exported `b64:...` passkey string from `#admin` so enrolled devices survive restarts/redeploys.
-   - `ADMIN_SESSION_SECRET`: Recommended HMAC signing key for 15-minute admin sessions.
-4. Built-in production features active on Render:
+3. Built-in production features active on Render:
    - **Load Balancing**: Node cluster round-robin (`WEB_CONCURRENCY`, default `2`) + Render reverse-proxy `keepAliveTimeout` (`65s`) and `trust proxy` support.
    - **Rate Limiting**: Multi-tier sliding-window limits (`/healthz` exempt, `120 req/min` pages, `300 req/min` static assets, `15 req/10min` APK downloads) with `RateLimit-*` and `Retry-After` headers.
    - **Compression & Caching**: Brotli/Gzip compression and immutable asset caching.

@@ -15,4 +15,5 @@ export interface ApkInfoResponse {
   minAndroidLabel: string | null;
   fileCount: number | null;
   entries: ApkFileEntrySummary[] | null;
+  downloadUrl?: string | null;
 }
