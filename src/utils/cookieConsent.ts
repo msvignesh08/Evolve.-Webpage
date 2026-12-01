@@ -1,4 +1,4 @@
-import { ThemeId } from '../components/focusDemoTypes';
+import { BuddyId, BuddyStyleId, DialStyleId, ThemeId, VoicePackId } from '../components/focusDemoTypes';
 import { SiteThemeId } from './siteThemes';
 
 export const COOKIE_CONSENT_KEY = 'focusos_cookie_prefs_v1';
@@ -21,6 +21,10 @@ export interface CookiePreferences {
 export interface StoredDemoUiPrefs {
   siteTheme?: SiteThemeId;
   themeId: ThemeId;
+  dialStyle?: DialStyleId;
+  buddyId?: BuddyId;
+  buddyStyle?: BuddyStyleId;
+  voicePackId?: VoicePackId;
   glassEffect: boolean;
   vibrantColour: boolean;
   showQuotes: boolean;

@@ -4,11 +4,13 @@ export type ThemeId =
   | 'ios-blue'
   | 'violet'
   | 'blue'
+  | 'graphite'
   | 'sage'
   | 'ocean'
   | 'forest'
   | 'cloud-dancer'
-  | 'mocha-mousse';
+  | 'mocha-mousse'
+  | 'studio-amber';
 
 export interface ThemeDef {
   id: ThemeId;
@@ -47,6 +49,15 @@ export const THEMES: ThemeDef[] = [
     accentSoft: 'rgba(37, 99, 235, 0.16)',
     ringTo: '#93c5fd',
     glow: 'rgba(37, 99, 235, 0.28)',
+  },
+  {
+    id: 'graphite',
+    name: 'Graphite',
+    group: 'Classic',
+    accent: '#d4d4d8',
+    accentSoft: 'rgba(212, 212, 216, 0.14)',
+    ringTo: '#fafafa',
+    glow: 'rgba(212, 212, 216, 0.2)',
   },
   {
     id: 'sage',
@@ -93,7 +104,127 @@ export const THEMES: ThemeDef[] = [
     ringTo: '#d4b3a3',
     glow: 'rgba(164, 120, 100, 0.25)',
   },
+  {
+    id: 'studio-amber',
+    name: 'Studio Brass',
+    group: 'Pantone-inspired',
+    accent: '#d97706',
+    accentSoft: 'rgba(217, 119, 6, 0.18)',
+    ringTo: '#fbbf24',
+    glow: 'rgba(217, 119, 6, 0.24)',
+  },
 ];
+
+export type DialStyleId = 'classic-ring' | 'chrono-ticks' | 'minimal-orbit' | 'split-arc';
+
+export interface DialStyleDef {
+  id: DialStyleId;
+  name: string;
+  detail: string;
+}
+
+export const DIAL_STYLES: DialStyleDef[] = [
+  { id: 'classic-ring', name: 'Classic Ring', detail: 'Smooth gradient arc' },
+  { id: 'chrono-ticks', name: 'Chrono Ticks', detail: '60-second precision bezel' },
+  { id: 'minimal-orbit', name: 'Minimal Orbit', detail: 'Orbiting focus marker' },
+  { id: 'split-arc', name: 'Split Arc', detail: 'Dual-track segmented gauge' },
+];
+
+export type BuddyId = 'cat' | 'dog' | 'panda' | 'rabbit' | 'fox';
+
+export interface BuddyDef {
+  id: BuddyId;
+  name: string;
+  role: string;
+}
+
+export const BUDDY_PROFILES: BuddyDef[] = [
+  { id: 'cat', name: 'Cat', role: 'Calm Companion' },
+  { id: 'dog', name: 'Dog', role: 'Loyal Pacer' },
+  { id: 'panda', name: 'Panda', role: 'Zen Study' },
+  { id: 'rabbit', name: 'Rabbit', role: 'Quick Sprint' },
+  { id: 'fox', name: 'Fox', role: 'Sharp Focus' },
+];
+
+export type BuddyStyleId = '2d' | '3d-flat' | '3d';
+
+export interface BuddyStyleDef {
+  id: BuddyStyleId;
+  name: string;
+  detail: string;
+}
+
+export const BUDDY_STYLES: BuddyStyleDef[] = [
+  { id: '2d', name: '2D', detail: 'Crisp flat vector' },
+  { id: '3d-flat', name: '3D Flat', detail: 'Layered geometric planes' },
+  { id: '3d', name: '3D', detail: 'Sculpted volumetric depth' },
+];
+
+export type VoicePackId = 'calm-coach' | 'study-partner' | 'crisp-chimes' | 'zen-bell' | 'silent';
+
+export interface VoicePackDef {
+  id: VoicePackId;
+  name: string;
+  detail: string;
+  sampleLine: string;
+  pitch: number;
+  rate: number;
+}
+
+export const VOICE_PACKS: VoicePackDef[] = [
+  {
+    id: 'calm-coach',
+    name: 'Calm Coach',
+    detail: 'Warm spoken start & wrap-up cues',
+    sampleLine: 'Session started. Make time for what matters.',
+    pitch: 0.98,
+    rate: 0.94,
+  },
+  {
+    id: 'study-partner',
+    name: 'Study Partner',
+    detail: 'Upbeat focus check-ins & break cues',
+    sampleLine: 'Focus locked in. Keep your momentum steady.',
+    pitch: 1.08,
+    rate: 1.0,
+  },
+  {
+    id: 'crisp-chimes',
+    name: 'Studio Crisp',
+    detail: 'Concise studio voice prompts',
+    sampleLine: 'Shield active. Distractions stay blocked.',
+    pitch: 0.92,
+    rate: 0.98,
+  },
+  {
+    id: 'zen-bell',
+    name: 'Zen Chimes',
+    detail: 'Soft acoustic bell tone without speech',
+    sampleLine: 'Soft resonant chime',
+    pitch: 1.0,
+    rate: 1.0,
+  },
+  {
+    id: 'silent',
+    name: 'Silent',
+    detail: 'Visual cues only · Audio off',
+    sampleLine: 'Audio cues muted',
+    pitch: 1.0,
+    rate: 1.0,
+  },
+];
+
+export function isValidBuddyId(val: unknown): val is BuddyId {
+  return typeof val === 'string' && BUDDY_PROFILES.some((b) => b.id === val);
+}
+
+export function isValidBuddyStyleId(val: unknown): val is BuddyStyleId {
+  return typeof val === 'string' && BUDDY_STYLES.some((s) => s.id === val);
+}
+
+export function isValidVoicePackId(val: unknown): val is VoicePackId {
+  return typeof val === 'string' && VOICE_PACKS.some((v) => v.id === val);
+}
 
 export interface AppEntry {
   name: string;

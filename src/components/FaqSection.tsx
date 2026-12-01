@@ -19,14 +19,14 @@ const FAQS = [
       'Android sandboxes every app, so blocking distractions needs separate toggles: Usage Access detects blocked apps, Display Over Other Apps shows the shield screen, Optional Accessibility guards Stricter Mode, Notifications & Battery exemption keep your timer alive on One UI/MIUI/Poco/Moto, and Exact Alarms start Study Plan blocks. Open the Permissions tab in the navigation bar for full details on each toggle.',
   },
   {
-    question: 'Can I customize the look and feel of Evolve?',
+    question: 'Can I customize dials, focus buddies, voice packs, and themes in Evolve?',
     answer:
-      'Yes. Evolve includes 8 built-in themes (iOS Blue, Violet, Blue, Sage, Ocean, Forest, Cloud Dancer 2026, and Mocha Mousse) along with toggles for glass effects, vibrant colour, and motivational quotes. Try them live in the Demo tab above.',
+      'Yes. Evolve includes 10 built-in themes, 4 selectable timer dials (Classic Ring, Chrono Ticks, Minimal Orbit, and Split Arc), 5 animal companions (Cat, Dog, Panda, Rabbit, and Fox) switchable across 2D, 3D Flat, and 3D styles, plus in-app Voice Packs and toggles for glass effects and motivational quotes. Try them live in the Demo tab above.',
   },
   {
-    question: 'Can I study with friends?',
+    question: 'Can I study with friends via QR login or room codes?',
     answer:
-      'Yes. Evolve includes Rooms where joining only requires a room join code — no account, login, or server setup needed. Just enter a friend’s join code (or share yours) while online.',
+      'Yes. Evolve Rooms support instant QR code scanning (evolve://join) as well as 6-digit room join codes — no account, login, or server setup needed. Your focus buddy sits alongside friends while everyone stays in flow.',
   },
   {
     question: 'Is this the final Play Store release?',
@@ -48,18 +48,18 @@ export function FaqSection() {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="mb-8 max-w-[660px] sm:mb-10"
         >
-          <p className="mb-3 text-xs font-semibold tracking-widest text-[#60a5fa] uppercase">
-            Questions
+          <p className="mb-2.5 font-mono text-xs font-medium text-[var(--site-text-secondary)]">
+            08. Questions
           </p>
-          <h2 className="text-balance font-display text-[clamp(1.85rem,3.6vw,3rem)] font-bold leading-[1.12] tracking-[-0.03em] text-[#f4f7fb]">
+          <h2 className="text-balance font-display text-[clamp(1.85rem,3.6vw,3rem)] font-bold leading-[1.12] tracking-[-0.03em] text-[var(--site-text)]">
             Good to know.
           </h2>
-          <p className="mt-3 text-[15px] text-[#9ba8bf] sm:text-base">
+          <p className="mt-3 text-[15px] text-[var(--site-text-secondary)] sm:text-base">
             A few details before you get started.
           </p>
         </motion.div>
 
-        <div className="glass-surface max-w-[820px] divide-y divide-white/10 rounded-3xl px-5 sm:px-7">
+        <div className="glass-surface max-w-[820px] divide-y divide-[var(--site-divider)] rounded-2xl px-5 sm:px-7">
           {FAQS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
@@ -68,16 +68,16 @@ export function FaqSection() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="flex min-h-[48px] w-full items-center justify-between gap-4 text-left touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3b82f6] sm:gap-6"
+                  className="flex min-h-[48px] w-full items-center justify-between gap-4 text-left touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-accent-soft)] sm:gap-6"
                 >
-                  <span className="font-display text-base font-semibold text-[#f4f7fb] sm:text-lg">
+                  <span className="font-display text-base font-semibold text-[var(--site-text)] sm:text-lg">
                     {item.question}
                   </span>
                   <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-colors ${
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-colors ${
                       isOpen
-                        ? 'border-[#60a5fa]/50 bg-[#3b82f6]/20 text-[#93c5fd]'
-                        : 'border-white/12 bg-white/[0.04] text-[#60a5fa]'
+                        ? 'border-[var(--site-control-border)] bg-[var(--site-control-hover)] text-[var(--site-text)]'
+                        : 'border-[var(--site-divider)] bg-[var(--site-control-bg)] text-[var(--site-text-secondary)]'
                     }`}
                   >
                     {isOpen ? (
@@ -95,7 +95,7 @@ export function FaqSection() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                      className="pr-10 pt-3 text-sm leading-relaxed text-[#9ba8bf] sm:pr-12"
+                      className="pr-10 pt-3 text-sm leading-relaxed text-[var(--site-text-secondary)] sm:pr-12"
                     >
                       {item.answer}
                     </motion.div>

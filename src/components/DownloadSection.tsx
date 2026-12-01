@@ -42,14 +42,14 @@ const INSTALL_STEPS = [
 
 const APP_SCREENS = [
   {
-    module: '01 · Home & Timer',
-    title: 'Focus Ring, Quotes & Stricter Lock',
-    detail: 'Topic selector, 5–120 min timer dial, motivational quote banner, and EXIT guard.',
+    module: '01 · Home, Buddies & Voice',
+    title: '4 Timer Dials, 5 Buddies & Voice Packs',
+    detail: 'Pick Cat, Dog, Panda, Rabbit, or Fox in 2D, 3D Flat, or 3D alongside custom dial faces and voice cues.',
   },
   {
-    module: '02 · Focus Rooms',
-    title: 'Instant Code-Only Co-Focus',
-    detail: 'Create or join shared study rooms using only a join code — no account or setup required.',
+    module: '02 · Focus Rooms QR',
+    title: 'QR Login & Code Co-Focus',
+    detail: 'Scan a friend’s evolve://join QR card or enter a 6-digit code with synced buddies.',
   },
   {
     module: '03 · Study Plan',
@@ -67,9 +67,9 @@ const APP_SCREENS = [
     detail: 'Keep Phone, Notes, or Calculator open while blocking social and video distractions.',
   },
   {
-    module: '06 · Themes & Settings',
-    title: '8 Themes, Glass & Developer Gifts',
-    detail: 'Switch between 8 curated themes, UI glass/vibrant toggles, and 12-digit gift vault.',
+    module: '06 · Themes & Gift Vault',
+    title: '8 Themes, Voice Packs & Gift Drops',
+    detail: 'Switch themes, buddy styles, and voice packs, and unlock rewards in the Gift Vault.',
   },
 ];
 
@@ -183,18 +183,19 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="glass-surface-highlight relative overflow-hidden rounded-[28px] p-5 sm:rounded-[32px] sm:p-10"
+          className="glass-surface relative overflow-hidden rounded-2xl p-5 sm:p-10"
         >
           {/* Top CTA Row */}
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
             <div className="max-w-[580px]">
-              <p className="mb-2.5 text-xs font-semibold tracking-widest text-[#60a5fa] uppercase">
-                Ready when you are
+              <p className="mb-2.5 font-mono text-xs font-medium text-[var(--site-accent-soft)]">
+                07. Download &amp; verify
               </p>
-              <h2 className="text-balance font-display text-[clamp(1.85rem,3.6vw,2.85rem)] font-bold leading-[1.1] tracking-[-0.03em] text-[#f4f7fb]">
-                Give your next hour a <span className="highlight-text">purpose.</span>
+              <h2 className="text-balance font-display text-[clamp(1.85rem,3.6vw,2.85rem)] font-bold leading-[1.1] tracking-[-0.03em] text-[var(--site-text)]">
+                Give your next hour a{' '}
+                <span className="text-[var(--site-accent-soft)]">purpose.</span>
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#9ba8bf] sm:mt-3.5 sm:text-base">
+              <p className="mt-3 text-[15px] leading-relaxed text-[var(--site-text-secondary)] sm:mt-3.5 sm:text-base">
                 Install Evolve on your Android phone and get yourself back on track. Make time for
                 what matters — zero ads, zero accounts, and we never sell your data.
               </p>
@@ -213,7 +214,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                     );
                     setShowGuide(true);
                   }}
-                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:-translate-y-0.5 hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 lg:w-auto"
+                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-6 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)] lg:w-auto"
                 >
                   <span>Download APK</span>
                   <Download className="h-4 w-4" aria-hidden="true" />
@@ -223,14 +224,14 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                   type="button"
                   onClick={handleDownloadClick}
                   disabled={checking}
-                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:-translate-y-0.5 hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:opacity-70 lg:w-auto"
+                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-6 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)] disabled:opacity-70 lg:w-auto"
                 >
                   <span>{checking ? 'Checking APK...' : 'Download APK'}</span>
                   <Download className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
 
-              <div className="mt-2.5 flex items-center justify-center gap-2 text-xs text-[#91a0ba]">
+              <div className="mt-2.5 flex items-center justify-center gap-2 text-xs text-[var(--site-text-secondary)]">
                 <span>{displayMinAndroid}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{formattedSizeMb}</span>
@@ -243,7 +244,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                   type="button"
                   onClick={() => setShowGuide((prev) => !prev)}
                   aria-expanded={showGuide}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[#60a5fa] underline-offset-4 hover:underline touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--site-accent-soft)] underline-offset-4 hover:underline touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)]"
                 >
                   <span>{showGuide ? 'Hide install guide' : 'How to install & verify'}</span>
                   <ChevronDown
@@ -257,11 +258,14 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[#a9b6cc] transition-colors hover:text-[#f4f7fb] touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-[var(--site-text-secondary)] transition-colors hover:text-[var(--site-text)] touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)]"
                 >
                   {sharedFeedback ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#34d399]" aria-hidden="true" />
+                      <Check
+                        className="h-3.5 w-3.5 text-[var(--site-accent-mint)]"
+                        aria-hidden="true"
+                      />
                       <span>Link copied</span>
                     </>
                   ) : (
@@ -284,10 +288,13 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 6 }}
                 transition={{ duration: 0.2 }}
-                className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#60a5fa]/30 bg-[#3b82f6]/10 px-4 py-3 text-xs leading-relaxed text-[#dce5f5]"
+                className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--site-control-border)] bg-[var(--site-well-bg)] px-4 py-3 text-xs leading-relaxed text-[var(--site-text)]"
               >
                 <div className="flex items-start gap-2.5">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+                  <Info
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-accent-soft)]"
+                    aria-hidden="true"
+                  />
                   <span>{apkNotice}</span>
                 </div>
                 {isApkReady && (
@@ -296,7 +303,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                     download={displayApkName}
                     target={isEmbedded ? '_blank' : undefined}
                     rel={isEmbedded ? 'noopener noreferrer' : undefined}
-                    className="shrink-0 font-semibold text-[#60a5fa] underline underline-offset-4 hover:text-white"
+                    className="shrink-0 font-semibold text-[var(--site-accent-soft)] underline underline-offset-4 hover:opacity-80"
                   >
                     Direct download link
                   </a>
@@ -305,17 +312,17 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
             )}
           </AnimatePresence>
 
-          {/* APK Package Inspector Box */}
-          <div className="glass-well mt-7 rounded-[24px] p-4 sm:p-6">
+          {/* APK Package Inspector (Hairline-Divided Architectural Section) */}
+          <div className="mt-8 border-t border-[var(--site-divider)] pt-7">
             {/* APK Header Row */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
               <div className="flex items-center gap-3.5">
                 <FocusLogo className="h-11 w-11 sm:h-12 sm:w-12" />
                 <div>
-                  <h3 className="font-display text-base font-bold tracking-tight text-[#f4f7fb] sm:text-lg">
+                  <h3 className="font-display text-base font-bold tracking-tight text-[var(--site-text)] sm:text-lg">
                     {displayApkName}
                   </h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#8d9cb8] sm:text-xs">
+                  <p className="mt-0.5 font-mono text-[11px] text-[var(--site-text-secondary)] sm:text-xs">
                     {displayPackageName} · {displayVersion}
                     {displayVersionSuffix} · {formattedSizeMb}
                   </p>
@@ -323,13 +330,16 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
               </div>
 
               {isApkReady ? (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#34d399]/30 bg-[#10b981]/10 px-3 py-1 text-xs font-semibold text-[#34d399]">
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--site-control-border)] bg-[var(--site-well-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--site-accent-mint)]">
                   <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Verified APK</span>
                 </div>
               ) : (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-[#a9b6cc]">
-                  <Info className="h-3.5 w-3.5 shrink-0 text-[#60a5fa]" aria-hidden="true" />
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--site-control-border)] bg-[var(--site-well-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--site-text-secondary)]">
+                  <Info
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--site-accent-soft)]"
+                    aria-hidden="true"
+                  />
                   <span>Awaiting APK</span>
                 </div>
               )}
@@ -339,7 +349,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
             <div
               role="tablist"
               aria-label="APK package details"
-              className="mt-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1 sm:grid-cols-4"
+              className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-1 sm:grid-cols-4"
             >
               {(
                 [
@@ -362,10 +372,10 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                     type="button"
                     aria-selected={selected}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-150 touch-manipulation sm:px-3 ${
+                    className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors duration-150 touch-manipulation sm:px-3 ${
                       selected
-                        ? 'bg-white/[0.12] text-[#f4f7fb] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
-                        : 'text-[#8d9cb8] hover:text-[#dce5f5]'
+                        ? 'bg-[var(--site-surface-bg)] text-[var(--site-text)] shadow-xs ring-1 ring-[var(--site-control-border)]'
+                        : 'text-[var(--site-text-secondary)] hover:text-[var(--site-text)]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -378,45 +388,63 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
             {/* Tab Panels */}
             <div className="mt-4">
               {activeTab === 'package' && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5">
-                      <p className="text-[11px] font-medium text-[#8d9cb8]">Build Toolchain</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-[#f4f7fb]">AGP 8.7.3</p>
-                      <p className="mt-0.5 text-[11px] text-[#8d9cb8]">Gradle 8.11.1</p>
+                <div className="overflow-hidden rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)]">
+                  <div className="grid grid-cols-1 divide-y divide-[var(--site-divider)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                    <div className="px-4 py-3.5">
+                      <p className="text-[11px] font-medium text-[var(--site-text-muted)]">
+                        Build Toolchain
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-[var(--site-text)]">
+                        AGP 8.7.3
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[var(--site-text-secondary)]">
+                        Gradle 8.11.1
+                      </p>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5">
-                      <p className="text-[11px] font-medium text-[#8d9cb8]">Kotlin / UI</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-[#f4f7fb]">
+                    <div className="px-4 py-3.5">
+                      <p className="text-[11px] font-medium text-[var(--site-text-muted)]">
+                        Kotlin / UI
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-[var(--site-text)]">
                         Kotlin 2.0.21
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#8d9cb8]">Compose + Material 3</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--site-text-secondary)]">
+                        Compose + Material 3
+                      </p>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5">
-                      <p className="text-[11px] font-medium text-[#8d9cb8]">Deep Link &amp; Role</p>
-                      <p className="mt-1 font-mono text-sm font-bold text-[#f4f7fb]">
+                    <div className="px-4 py-3.5">
+                      <p className="text-[11px] font-medium text-[var(--site-text-muted)]">
+                        Deep Link &amp; Role
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-[var(--site-text)]">
                         evolve://join
                       </p>
-                      <p className="mt-0.5 text-[11px] text-[#8d9cb8]">Launcher + Guard</p>
+                      <p className="mt-0.5 text-[11px] text-[var(--site-text-secondary)]">
+                        Launcher + Guard
+                      </p>
                     </div>
                   </div>
 
                   {/* SHA-256 Checksum Bar */}
-                  <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-3 border-t border-[var(--site-divider)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-[#8d9cb8]">
+                      <p className="text-[11px] font-medium text-[var(--site-text-muted)]">
                         SHA-256 Checksum{' '}
                         {liveSha256 ? (
-                          <span className="text-[#34d399]">· Live Server Binary</span>
+                          <span className="text-[var(--site-accent-mint)]">
+                            · Live Server Binary
+                          </span>
                         ) : (
                           <span>· Auto-computed when Evolve.apk is added</span>
                         )}
                       </p>
                       <p
                         className={`allow-select mt-1 truncate font-mono text-xs ${
-                          liveSha256 ? 'text-[#f4f7fb]' : 'text-[#8d9cb8]'
+                          liveSha256
+                            ? 'text-[var(--site-text)]'
+                            : 'text-[var(--site-text-secondary)]'
                         }`}
                       >
                         {liveSha256 || 'Place Evolve.apk in public/ to generate live SHA-256'}
@@ -427,12 +455,15 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                       type="button"
                       onClick={handleCopySha256}
                       disabled={!liveSha256}
-                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs font-semibold text-[#f4f7fb] transition-colors hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-45 sm:self-auto touch-manipulation"
+                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 self-start rounded-lg border border-[var(--site-control-border)] bg-[var(--site-control-bg)] px-3.5 text-xs font-semibold text-[var(--site-text)] transition-colors hover:bg-[var(--site-control-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:self-auto touch-manipulation"
                     >
                       {copiedHash ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#34d399]" aria-hidden="true" />
-                          <span className="text-[#34d399]">Copied</span>
+                          <Check
+                            className="h-3.5 w-3.5 text-[var(--site-accent-mint)]"
+                            aria-hidden="true"
+                          />
+                          <span className="text-[var(--site-accent-mint)]">Copied</span>
                         </>
                       ) : (
                         <>
@@ -446,19 +477,16 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
               )}
 
               {activeTab === 'screens' && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 divide-y divide-[var(--site-divider)] overflow-hidden rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] sm:grid-cols-2 sm:divide-x lg:grid-cols-3">
                   {APP_SCREENS.map((item) => (
-                    <div
-                      key={item.module}
-                      className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5"
-                    >
-                      <p className="font-mono text-[11px] font-medium text-[#60a5fa]">
+                    <div key={item.module} className="px-4 py-4">
+                      <p className="font-mono text-[11px] font-medium text-[var(--site-accent-soft)]">
                         {item.module}
                       </p>
-                      <p className="mt-1 font-display text-xs font-bold text-[#f4f7fb] sm:text-sm">
+                      <p className="mt-1 font-display text-xs font-bold text-[var(--site-text)] sm:text-sm">
                         {item.title}
                       </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#8d9cb8]">
+                      <p className="mt-1 text-[11px] leading-relaxed text-[var(--site-text-secondary)]">
                         {item.detail}
                       </p>
                     </div>
@@ -468,25 +496,25 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
 
               {activeTab === 'permissions' && (
                 <div className="space-y-4">
-                  {/* Awareness Intro Banner */}
-                  <div className="rounded-2xl border border-[#60a5fa]/30 bg-[#3b82f6]/10 p-4">
+                  {/* Awareness Intro Strip */}
+                  <div className="rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-display text-sm font-bold text-[#f4f7fb]">
+                      <p className="font-display text-sm font-bold text-[var(--site-text)]">
                         Why Evolve asks for multiple Android permissions
                       </p>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[11px] font-semibold text-[#34d399]">
+                        <span className="font-mono text-[11px] font-semibold text-[var(--site-accent-mint)]">
                           100% On-Device · Zero Tracking
                         </span>
                         <a
                           href="#permissions"
-                          className="font-mono text-[11px] font-semibold text-[#60a5fa] underline-offset-4 hover:underline"
+                          className="font-mono text-[11px] font-semibold text-[var(--site-accent-soft)] underline-offset-4 hover:underline"
                         >
                           Full guide ↑
                         </a>
                       </div>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#cbd5e8]">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--site-text-secondary)]">
                       Android sandboxes apps strictly, so blocking distractions requires separate
                       system toggles. Every permission below stays on your phone and can be toggled
                       off in Android Settings.
@@ -494,64 +522,63 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                   </div>
 
                   {/* Detailed Permission Breakdown Grid */}
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="grid grid-cols-1 divide-y divide-[var(--site-divider)] overflow-hidden rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] md:grid-cols-2 md:divide-x">
                     {ANDROID_PERMISSIONS.map((perm) => (
-                      <div
-                        key={perm.id}
-                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
-                      >
+                      <div key={perm.id} className="p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="font-display text-sm font-bold text-[#f4f7fb]">
+                          <h4 className="font-display text-sm font-bold text-[var(--site-text)]">
                             {perm.name}
                           </h4>
-                          <span className="font-mono text-[10px] font-semibold text-[#34d399]">
+                          <span className="font-mono text-[10px] font-semibold text-[var(--site-accent-mint)]">
                             {perm.scope}
                           </span>
                         </div>
 
-                        <div className="mt-3 space-y-2 text-[11px] leading-relaxed">
-                          <p className="text-[#cbd5e8]">
-                            <strong className="text-white">What it asks for:</strong> {perm.asksFor}
+                        <div className="mt-3 space-y-1.5 text-[11px] leading-relaxed">
+                          <p className="text-[var(--site-text-secondary)]">
+                            <strong className="text-[var(--site-text)]">What it asks for:</strong>{' '}
+                            {perm.asksFor}
                           </p>
-                          <p className="text-[#9ba8bf]">
-                            <strong className="text-[#e2e8f5]">How Evolve uses it:</strong>{' '}
+                          <p className="text-[var(--site-text-secondary)]">
+                            <strong className="text-[var(--site-text)]">How Evolve uses it:</strong>{' '}
                             {perm.usedFor}
                           </p>
-                          <p className="rounded-xl border border-white/8 bg-black/25 px-3 py-2 text-[#a7f3d0]/90">
-                            <strong className="text-[#34d399]">Awareness:</strong> {perm.awareness}
+                          <p className="border-t border-[var(--site-divider)] pt-2 text-[var(--site-text-secondary)]">
+                            <strong className="text-[var(--site-accent-mint)]">Awareness:</strong>{' '}
+                            {perm.awareness}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Zero-Spying Guarantee Box */}
-                  <div className="rounded-2xl border border-[#34d399]/25 bg-[#10b981]/8 p-4">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#34d399]">
-                      <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Permissions Evolve NEVER Requests</span>
-                    </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#cbd5e8]">
-                      {NEVER_ACCESSED.join(' · ')}. We never sell your data — not now, not ever.
-                    </p>
+                  {/* Zero-Spying Guarantee Line */}
+                  <div className="border-t border-[var(--site-divider)] pt-3 text-[11px] leading-relaxed text-[var(--site-text-secondary)]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--site-accent-mint)]">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Never requested:</span>
+                    </span>{' '}
+                    {NEVER_ACCESSED.join(' · ')}. We never sell your data — not now, not ever.
                   </div>
                 </div>
               )}
 
               {activeTab === 'files' && (
-                <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-white/[0.03] px-4">
+                <div className="divide-y divide-[var(--site-divider)] rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] px-4">
                   {displayEntries.map((entry) => (
                     <div
                       key={entry.name}
                       className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono font-semibold text-[#f4f7fb]">
+                        <span className="font-mono font-semibold text-[var(--site-text)]">
                           {entry.name}
                         </span>
-                        <p className="text-[11px] text-[#8d9cb8]">{entry.detail}</p>
+                        <p className="text-[11px] text-[var(--site-text-secondary)]">
+                          {entry.detail}
+                        </p>
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] font-semibold text-[#60a5fa] tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-[var(--site-accent-soft)] tabular-nums">
                         {entry.size}
                       </span>
                     </div>
@@ -568,34 +595,44 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 8 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-6 space-y-4 border-t border-white/10 pt-6"
+                className="mt-7 space-y-5 border-t border-[var(--site-divider)] pt-6"
               >
-                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 md:gap-4">
+                <div className="grid grid-cols-1 divide-y divide-[var(--site-divider)] overflow-hidden rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] md:grid-cols-3 md:divide-x md:divide-y-0">
                   {INSTALL_STEPS.map((item) => (
-                    <div key={item.step} className="glass-well rounded-2xl p-4">
-                      <span className="font-mono text-xs font-semibold text-[#60a5fa] tabular-nums">
+                    <div key={item.step} className="p-4">
+                      <span className="font-mono text-xs font-semibold text-[var(--site-accent-soft)] tabular-nums">
                         {item.step}
                       </span>
-                      <h3 className="mt-1.5 font-display text-sm font-semibold text-[#f4f7fb]">
+                      <h3 className="mt-1.5 font-display text-sm font-semibold text-[var(--site-text)]">
                         {item.title}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#9ba8bf]">{item.body}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--site-text-secondary)]">
+                        {item.body}
+                      </p>
                     </div>
                   ))}
                 </div>
 
-                <div className="glass-well rounded-2xl p-4 text-xs leading-relaxed text-[#9ba8bf]">
-                  <p className="font-display font-semibold text-[#f4f7fb]">
+                <div className="border-t border-[var(--site-divider)] pt-4 text-xs leading-relaxed text-[var(--site-text-secondary)]">
+                  <p className="font-display font-semibold text-[var(--site-text)]">
                     Verify SHA-256 before installing on Android
                   </p>
                   <p className="mt-1">
-                    After downloading <code className="text-[#dce5f5]">{displayApkName}</code>,
-                    inspect its SHA-256 hash using Android&apos;s Termux (
-                    <code className="text-[#dce5f5]">sha256sum {displayApkName}</code>), Windows (
-                    <code className="text-[#dce5f5]">certutil -hashfile {displayApkName} SHA256</code>
+                    After downloading{' '}
+                    <code className="text-[var(--site-code-text)]">{displayApkName}</code>, inspect
+                    its SHA-256 hash using Android&apos;s Termux (
+                    <code className="text-[var(--site-code-text)]">
+                      sha256sum {displayApkName}
+                    </code>
+                    ), Windows (
+                    <code className="text-[var(--site-code-text)]">
+                      certutil -hashfile {displayApkName} SHA256
+                    </code>
                     ), or macOS (
-                    <code className="text-[#dce5f5]">shasum -a 256 {displayApkName}</code>) and
-                    confirm it matches the checksum published above before tapping Install.
+                    <code className="text-[var(--site-code-text)]">
+                      shasum -a 256 {displayApkName}
+                    </code>
+                    ) and confirm it matches the checksum published above before tapping Install.
                   </p>
                 </div>
               </motion.div>
@@ -603,7 +640,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
           </AnimatePresence>
         </motion.div>
 
-        <p className="mt-4 max-w-[920px] text-xs leading-relaxed text-[#7c89a1]">
+        <p className="mt-4 max-w-[920px] text-xs leading-relaxed text-[var(--site-text-muted)]">
           Important: Evolve and any downloadable APK build are provided &ldquo;AS IS&rdquo;
           without warranties of any kind. The APK referenced here is a testing/debug build;
           sideloading is at your own discretion and risk. Evolve is a personal focus tool, cannot

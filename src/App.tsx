@@ -21,7 +21,17 @@ import { MobileInstallBar } from './components/MobileInstallBar';
 import { FullScreenDemoPage } from './components/FullScreenDemoPage';
 import { LegalModal, LegalTab } from './components/LegalModal';
 import { CookieConsent } from './components/CookieConsent';
-import { DemoTab, ThemeId } from './components/focusDemoTypes';
+import {
+  BuddyId,
+  BuddyStyleId,
+  DemoTab,
+  DialStyleId,
+  ThemeId,
+  VoicePackId,
+  isValidBuddyId,
+  isValidBuddyStyleId,
+  isValidVoicePackId,
+} from './components/focusDemoTypes';
 import {
   CookiePreferences,
   hasStoredCookieConsentSync,
@@ -45,6 +55,10 @@ export default function App() {
   // Shared FocusOS Simulator State (persists seamlessly between inline and 1:1 full-screen page)
   const [activeTab, setActiveTab] = useState<DemoTab>('home');
   const [themeId, setThemeId] = useState<ThemeId>('ios-blue');
+  const [dialStyle, setDialStyle] = useState<DialStyleId>('classic-ring');
+  const [buddyId, setBuddyId] = useState<BuddyId>('cat');
+  const [buddyStyle, setBuddyStyle] = useState<BuddyStyleId>('3d');
+  const [voicePackId, setVoicePackId] = useState<VoicePackId>('calm-coach');
   const [glassEffect, setGlassEffect] = useState<boolean>(true);
   const [vibrantColour, setVibrantColour] = useState<boolean>(true);
   const [showQuotes, setShowQuotes] = useState<boolean>(true);
@@ -83,8 +97,16 @@ export default function App() {
         setHasPriorConsent(false);
       }
       if (storedUi) {
-        if (isValidSiteThemeId(storedUi.siteTheme)) setSiteTheme(storedUi.siteTheme);
+        if (isValidSiteThemeId(storedUi.siteTheme)) {
+          setSiteTheme(storedUi.siteTheme);
+        } else if (String(storedUi.siteTheme) === 'phantom') {
+          setSiteTheme('signature');
+        }
         if (storedUi.themeId) setThemeId(storedUi.themeId);
+        if (storedUi.dialStyle) setDialStyle(storedUi.dialStyle);
+        if (isValidBuddyId(storedUi.buddyId)) setBuddyId(storedUi.buddyId);
+        if (isValidBuddyStyleId(storedUi.buddyStyle)) setBuddyStyle(storedUi.buddyStyle);
+        if (isValidVoicePackId(storedUi.voicePackId)) setVoicePackId(storedUi.voicePackId);
         if (typeof storedUi.glassEffect === 'boolean') setGlassEffect(storedUi.glassEffect);
         if (typeof storedUi.vibrantColour === 'boolean') setVibrantColour(storedUi.vibrantColour);
         if (typeof storedUi.showQuotes === 'boolean') setShowQuotes(storedUi.showQuotes);
@@ -234,6 +256,10 @@ export default function App() {
     void writeDemoUiPrefsAsync({
       siteTheme,
       themeId,
+      dialStyle,
+      buddyId,
+      buddyStyle,
+      voicePackId,
       glassEffect,
       vibrantColour,
       showQuotes,
@@ -244,6 +270,10 @@ export default function App() {
     cookieConsent?.uiPreferences,
     siteTheme,
     themeId,
+    dialStyle,
+    buddyId,
+    buddyStyle,
+    voicePackId,
     glassEffect,
     vibrantColour,
     showQuotes,
@@ -259,6 +289,10 @@ export default function App() {
       await writeDemoUiPrefsAsync({
         siteTheme,
         themeId,
+        dialStyle,
+        buddyId,
+        buddyStyle,
+        voicePackId,
         glassEffect,
         vibrantColour,
         showQuotes,
@@ -324,6 +358,14 @@ export default function App() {
     setActiveTab,
     themeId,
     setThemeId,
+    dialStyle,
+    setDialStyle,
+    buddyId,
+    setBuddyId,
+    buddyStyle,
+    setBuddyStyle,
+    voicePackId,
+    setVoicePackId,
     glassEffect,
     setGlassEffect,
     vibrantColour,
@@ -341,24 +383,26 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="site-bg site-theme-scope min-h-screen text-[#f4f7fb]">
+      <div className="site-bg min-h-screen">
         <a
           href="#top"
-          className="site-primary-btn sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:outline-none"
+          className="site-primary-btn sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:outline-none"
         >
           Skip to main content
         </a>
 
-        <Navbar
-          onDemoClick={openFullScreenDemo}
-          siteTheme={siteTheme}
-          onChangeSiteTheme={setSiteTheme}
-        />
+        <Navbar onDemoClick={openFullScreenDemo} />
         <main id="top">
-          <Hero onOpenDemo={openFullScreenDemo} />
+          <Hero
+            onOpenDemo={openFullScreenDemo}
+            siteTheme={siteTheme}
+            onChangeSiteTheme={setSiteTheme}
+          />
           <FeaturesBento />
           <InteractiveDemoSection
             {...simulatorProps}
+            siteTheme={siteTheme}
+            onChangeSiteTheme={setSiteTheme}
             onOpenFullScreen={openFullScreenDemo}
             onTriggerBlockedPopup={() => setBlockedPopupTrigger((n) => n + 1)}
           />

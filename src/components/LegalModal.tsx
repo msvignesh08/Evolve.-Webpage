@@ -46,14 +46,14 @@ const OPEN_SOURCE_PACKAGES = [
 
 const GOOGLE_FONTS = [
   {
-    name: 'Plus Jakarta Sans',
+    name: 'Bricolage Grotesque',
     license: 'SIL Open Font License 1.1',
-    author: 'Tokotype',
+    author: 'Atelier Triay / Google Fonts',
   },
   {
-    name: 'DM Sans',
+    name: 'Public Sans',
     license: 'SIL Open Font License 1.1',
-    author: 'Colophon Foundry',
+    author: 'U.S. Web Design System / Google Fonts',
   },
   {
     name: 'JetBrains Mono',
@@ -99,15 +99,15 @@ export function LegalModal({
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="site-modal-bg flex max-h-[88dvh] w-full max-w-[740px] flex-col overflow-hidden rounded-t-3xl border border-white/15 text-[#f4f7fb] shadow-2xl sm:rounded-3xl"
+            className="site-modal-bg flex max-h-[88dvh] w-full max-w-[740px] flex-col overflow-hidden rounded-t-3xl border border-[var(--site-control-border)] text-[var(--site-text)] shadow-2xl sm:rounded-3xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-[var(--site-divider)] px-5 py-4 sm:px-6">
               <div>
-                <h2 className="font-display text-lg font-bold tracking-tight text-[#f4f7fb]">
+                <h2 className="font-display text-lg font-bold tracking-tight text-[var(--site-text)]">
                   Legal, Disclaimers &amp; Open Source Licenses
                 </h2>
-                <p className="mt-0.5 text-xs text-[#8d9cb8]">
+                <p className="mt-0.5 text-xs text-[var(--site-text-secondary)]">
                   Transparency, third-party attributions, and terms of use for Evolve.
                 </p>
               </div>
@@ -115,7 +115,7 @@ export function LegalModal({
                 type="button"
                 aria-label="Close legal dialog"
                 onClick={onClose}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-[#cbd5e8] transition-colors hover:text-white touch-manipulation"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[var(--site-control-border)] bg-[var(--site-control-bg)] text-[var(--site-text-secondary)] transition-colors hover:bg-[var(--site-control-hover)] hover:text-[var(--site-text)] touch-manipulation"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -125,7 +125,7 @@ export function LegalModal({
             <div
               role="tablist"
               aria-label="Legal sections"
-              className="grid grid-cols-2 gap-1.5 border-b border-white/10 bg-black/25 px-5 py-2.5 sm:grid-cols-4 sm:px-6"
+              className="grid grid-cols-2 gap-1.5 border-b border-[var(--site-divider)] bg-[var(--site-well-bg)] px-5 py-2.5 sm:grid-cols-4 sm:px-6"
             >
               {(
                 [
@@ -145,8 +145,8 @@ export function LegalModal({
                     onClick={() => onTabChange(tab.id)}
                     className={`min-h-[40px] rounded-xl px-2.5 text-xs font-semibold transition-colors touch-manipulation ${
                       active
-                        ? 'bg-[#3b82f6] text-white'
-                        : 'bg-white/[0.04] text-[#9ba8bf] hover:text-[#f4f7fb]'
+                        ? 'site-primary-btn'
+                        : 'bg-[var(--site-control-bg)] text-[var(--site-text-secondary)] hover:bg-[var(--site-control-hover)] hover:text-[var(--site-text)]'
                     }`}
                   >
                     {tab.label}
@@ -156,11 +156,11 @@ export function LegalModal({
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-5 text-xs leading-relaxed text-[#b7c3d9] sm:px-6">
+            <div className="flex-1 overflow-y-auto px-5 py-5 text-xs leading-relaxed text-[var(--site-text-secondary)] sm:px-6">
               {openTab === 'terms' && (
                 <div className="space-y-4">
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       1. Personal Productivity Tool — No Guarantee
                     </h3>
                     <p className="mt-1">
@@ -173,7 +173,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       2. Interactive Web Demo Simulation
                     </h3>
                     <p className="mt-1">
@@ -185,7 +185,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       3. Software &amp; APK Provided &ldquo;As Is&rdquo;
                     </h3>
                     <p className="mt-1">
@@ -199,7 +199,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       4. Limitation of Liability
                     </h3>
                     <p className="mt-1">
@@ -213,7 +213,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       5. Trademarks &amp; Third-Party Marks
                     </h3>
                     <p className="mt-1">
@@ -229,7 +229,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       6. Focus Rooms
                     </h3>
                     <p className="mt-1">
@@ -243,18 +243,18 @@ export function LegalModal({
 
               {openTab === 'privacy' && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-[#3b82f6]/30 bg-[#3b82f6]/10 p-4">
-                    <p className="font-display text-sm font-bold text-[#f4f7fb]">
+                  <div className="glass-surface-highlight rounded-2xl p-4">
+                    <p className="font-display text-sm font-bold text-[var(--site-text)]">
                       We never sell your data. Not now, not ever.
                     </p>
-                    <p className="mt-1 text-xs text-[#c7d6ef]">
+                    <p className="mt-1 text-xs text-[var(--site-text-secondary)]">
                       Evolve has no ads, no analytics trackers, no ad cookies, and no user
                       accounts.
                     </p>
                   </div>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       On-Device Storage
                     </h3>
                     <p className="mt-1">
@@ -265,7 +265,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       Rooms Exception
                     </h3>
                     <p className="mt-1">
@@ -277,13 +277,13 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       Google Fonts Web Typography Notice
                     </h3>
                     <p className="mt-1">
-                      This website loads web fonts (Plus Jakarta Sans, DM Sans, and JetBrains Mono)
-                      from Google Fonts (<code className="text-[#dce5f5]">fonts.googleapis.com</code>{' '}
-                      and <code className="text-[#dce5f5]">fonts.gstatic.com</code>). When your
+                      This website loads web fonts (Bricolage Grotesque, Public Sans, and JetBrains Mono)
+                      from Google Fonts (<code className="text-[var(--site-code-text)]">fonts.googleapis.com</code>{' '}
+                      and <code className="text-[var(--site-code-text)]">fonts.gstatic.com</code>). When your
                       browser fetches those font files, Google receives standard HTTP request
                       metadata (such as IP address and browser user-agent) subject to Google&apos;s
                       privacy policy. No advertising cookies or analytics scripts are loaded by
@@ -295,18 +295,18 @@ export function LegalModal({
 
               {openTab === 'cookies' && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-[#3b82f6]/30 bg-[#3b82f6]/10 p-4">
-                    <p className="font-display text-sm font-bold text-[#f4f7fb]">
+                  <div className="glass-surface-highlight rounded-2xl p-4">
+                    <p className="font-display text-sm font-bold text-[var(--site-text)]">
                       Zero advertising or analytics cookies
                     </p>
-                    <p className="mt-1 text-xs text-[#c7d6ef]">
+                    <p className="mt-1 text-xs text-[var(--site-text-secondary)]">
                       Evolve does not set third-party advertising, cross-site tracking, or
                       behavioural analytics cookies. We never sell your data. Not now, not ever.
                     </p>
                   </div>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       How this website uses browser storage
                     </h3>
                     <p className="mt-1">
@@ -314,31 +314,31 @@ export function LegalModal({
                       local storage only for the two purposes listed below:
                     </p>
                     <div className="mt-2.5 space-y-2">
-                      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                      <div className="rounded-2xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-3.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <code className="font-mono text-[11px] font-semibold text-[#f4f7fb]">
+                          <code className="font-mono text-[11px] font-semibold text-[var(--site-text)]">
                             focusos_cookie_prefs_v1
                           </code>
-                          <span className="font-mono text-[11px] text-[#34d399]">
+                          <span className="font-mono text-[11px] text-[var(--site-accent-mint)]">
                             Strictly necessary
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-[#9ba8bf]">
+                        <p className="mt-1 text-[11px] text-[var(--site-text-secondary)]">
                           Saves your consent choice so the cookie notice stays dismissed across
                           reloads.
                         </p>
                       </div>
 
-                      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                      <div className="rounded-2xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-3.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <code className="font-mono text-[11px] font-semibold text-[#f4f7fb]">
+                          <code className="font-mono text-[11px] font-semibold text-[var(--site-text)]">
                             focusos_demo_ui_v1
                           </code>
-                          <span className="font-mono text-[11px] text-[#60a5fa]">
+                          <span className="font-mono text-[11px] text-[var(--site-accent-soft)]">
                             Optional preferences
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-[#9ba8bf]">
+                        <p className="mt-1 text-[11px] text-[var(--site-text-secondary)]">
                           Stored only if you enable optional UI preferences. Remembers your demo
                           theme, glass effect, vibrant colour, quotes, and stricter mode locally on
                           your device.
@@ -348,7 +348,7 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       Managing or clearing storage
                     </h3>
                     <p className="mt-1">
@@ -363,7 +363,7 @@ export function LegalModal({
                           onClose();
                           onOpenCookiePreferences();
                         }}
-                        className="mt-3 inline-flex min-h-[40px] items-center rounded-full border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-[#f4f7fb] transition-colors hover:bg-white/[0.12] touch-manipulation"
+                        className="mt-3 inline-flex min-h-[40px] items-center rounded-xl border border-[var(--site-control-border)] bg-[var(--site-control-bg)] px-4 py-2 text-xs font-semibold text-[var(--site-text)] transition-colors hover:bg-[var(--site-control-hover)] touch-manipulation"
                       >
                         Manage cookie preferences
                       </button>
@@ -375,10 +375,10 @@ export function LegalModal({
               {openTab === 'licenses' && (
                 <div className="space-y-5">
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       Google Fonts (SIL Open Font License 1.1)
                     </h3>
-                    <p className="mt-1 text-[#9ba8bf]">
+                    <p className="mt-1 text-[var(--site-text-secondary)]">
                       Typography on this website is served via Google Fonts under the SIL Open Font
                       License, Version 1.1.
                     </p>
@@ -386,15 +386,15 @@ export function LegalModal({
                       {GOOGLE_FONTS.map((font) => (
                         <div
                           key={font.name}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] px-3.5 py-2.5"
                         >
                           <div>
-                            <span className="block font-semibold text-[#f4f7fb]">
+                            <span className="block font-semibold text-[var(--site-text)]">
                               {font.name}
                             </span>
-                            <span className="text-[11px] text-[#8d9cb8]">By {font.author}</span>
+                            <span className="text-[11px] text-[var(--site-text-muted)]">By {font.author}</span>
                           </div>
-                          <span className="font-mono text-[11px] text-[#60a5fa]">
+                          <span className="font-mono text-[11px] text-[var(--site-accent-soft)]">
                             {font.license}
                           </span>
                         </div>
@@ -403,10 +403,10 @@ export function LegalModal({
                   </section>
 
                   <section>
-                    <h3 className="font-display text-sm font-semibold text-[#f4f7fb]">
+                    <h3 className="font-display text-sm font-semibold text-[var(--site-text)]">
                       Open Source Software Packages
                     </h3>
-                    <p className="mt-1 text-[#9ba8bf]">
+                    <p className="mt-1 text-[var(--site-text-secondary)]">
                       This web interface incorporates the following open-source libraries, used in
                       compliance with their respective MIT and ISC licenses:
                     </p>
@@ -414,15 +414,15 @@ export function LegalModal({
                       {OPEN_SOURCE_PACKAGES.map((pkg) => (
                         <div
                           key={pkg.name}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] px-3.5 py-2.5"
                         >
                           <div>
-                            <span className="block font-semibold text-[#f4f7fb]">{pkg.name}</span>
-                            <span className="text-[11px] text-[#8d9cb8]">
+                            <span className="block font-semibold text-[var(--site-text)]">{pkg.name}</span>
+                            <span className="text-[11px] text-[var(--site-text-muted)]">
                               Copyright © {pkg.holder}
                             </span>
                           </div>
-                          <span className="font-mono text-[11px] text-[#34d399]">
+                          <span className="font-mono text-[11px] text-[var(--site-accent-mint)]">
                             {pkg.license}
                           </span>
                         </div>
@@ -430,7 +430,7 @@ export function LegalModal({
                     </div>
                   </section>
 
-                  <section className="rounded-2xl border border-white/10 bg-black/25 p-3.5 text-[11px] text-[#8d9cb8]">
+                  <section className="rounded-2xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-3.5 text-[11px] text-[var(--site-text-muted)]">
                     THE OPEN-SOURCE SOFTWARE LISTED ABOVE IS PROVIDED &ldquo;AS IS&rdquo;, WITHOUT
                     WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. Full license texts (MIT, ISC, and
                     SIL OFL 1.1) apply to each respective component.
@@ -440,11 +440,11 @@ export function LegalModal({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end border-t border-white/10 px-5 py-3 sm:px-6">
+            <div className="flex items-center justify-end border-t border-[var(--site-divider)] px-5 py-3 sm:px-6">
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[42px] rounded-full bg-white/10 px-5 text-xs font-semibold text-[#f4f7fb] transition-colors hover:bg-white/15 touch-manipulation"
+                className="min-h-[42px] rounded-xl border border-[var(--site-control-border)] bg-[var(--site-control-bg)] px-5 py-2 text-xs font-semibold text-[var(--site-text)] transition-colors hover:bg-[var(--site-control-hover)] touch-manipulation"
               >
                 Close
               </button>

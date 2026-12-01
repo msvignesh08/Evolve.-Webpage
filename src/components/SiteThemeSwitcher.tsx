@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, ChevronDown, Palette } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { SITE_THEMES, SiteThemeId, getSiteThemeMeta } from '../utils/siteThemes';
 
 interface SiteThemeSwitcherProps {
   siteTheme: SiteThemeId;
   onChangeSiteTheme: (theme: SiteThemeId) => void;
-  variant?: 'navbar' | 'inline';
+  variant?: 'popover' | 'inline';
 }
 
 export function SiteThemeSwitcher({
   siteTheme,
   onChangeSiteTheme,
-  variant = 'navbar',
+  variant = 'popover',
 }: SiteThemeSwitcherProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,7 +41,7 @@ export function SiteThemeSwitcher({
       <div
         role="group"
         aria-label="Site visual theme"
-        className="glass-well inline-flex flex-wrap items-center gap-1 rounded-2xl p-1"
+        className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-1"
       >
         {SITE_THEMES.map((theme) => {
           const active = theme.id === siteTheme;
@@ -51,19 +51,22 @@ export function SiteThemeSwitcher({
               type="button"
               onClick={() => onChangeSiteTheme(theme.id)}
               aria-pressed={active}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition-all touch-manipulation ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors touch-manipulation ${
                 active
-                  ? 'bg-white/15 text-[#f4f7fb] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                  : 'text-[#8d9cb8] hover:text-[#e2e8f5]'
+                  ? 'bg-[var(--site-surface-bg)] text-[var(--site-text)] shadow-xs ring-1 ring-[var(--site-control-border)]'
+                  : 'text-[var(--site-text-secondary)] hover:text-[var(--site-text)]'
               }`}
             >
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 rounded-full border border-white/25"
-                style={{
-                  background: `linear-gradient(135deg, ${theme.swatchFrom}, ${theme.swatchTo})`,
-                }}
-              />
+                className="relative h-3 w-3 shrink-0 overflow-hidden rounded-[3px] border border-black/20"
+                style={{ backgroundColor: theme.canvasSwatch }}
+              >
+                <span
+                  className="absolute right-0 bottom-0 h-1.5 w-1.5"
+                  style={{ backgroundColor: theme.accentSwatch }}
+                />
+              </span>
               <span>{theme.label}</span>
             </button>
           );
@@ -79,20 +82,23 @@ export function SiteThemeSwitcher({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label={`Site theme: ${activeMeta.label}. Switch site theme`}
-        className="glass-surface inline-flex min-h-[42px] items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-[#f4f7fb] transition-all hover:border-white/30 hover:brightness-110 active:scale-95 touch-manipulation sm:px-3.5"
+        aria-label={`Site appearance: ${activeMeta.label}. Switch site theme`}
+        className="inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--site-control-border)] bg-[var(--site-surface-bg)] px-3 py-1.5 text-xs font-medium text-[var(--site-text)] transition-colors hover:bg-[var(--site-control-hover)] active:scale-[0.98] touch-manipulation"
       >
         <span
           aria-hidden="true"
-          className="h-3 w-3 shrink-0 rounded-full border border-white/35 shadow-sm"
-          style={{
-            background: `linear-gradient(135deg, ${activeMeta.swatchFrom}, ${activeMeta.swatchTo})`,
-          }}
-        />
-        <span className="hidden sm:inline">{activeMeta.label}</span>
-        <Palette className="h-3.5 w-3.5 opacity-80 sm:hidden" aria-hidden="true" />
+          className="relative h-3.5 w-3.5 shrink-0 overflow-hidden rounded-[3px] border border-black/25"
+          style={{ backgroundColor: activeMeta.canvasSwatch }}
+        >
+          <span
+            className="absolute right-0 bottom-0 h-1.5 w-1.5"
+            style={{ backgroundColor: activeMeta.accentSwatch }}
+          />
+        </span>
+        <span className="text-[var(--site-text-muted)]">Theme:</span>
+        <span className="font-semibold">{activeMeta.label}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 opacity-75 transition-transform duration-150 ${
+          className={`h-3.5 w-3.5 text-[var(--site-text-muted)] transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
           aria-hidden="true"
@@ -102,61 +108,73 @@ export function SiteThemeSwitcher({
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
+            exit={{ opacity: 0, y: 6, scale: 0.98 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             role="listbox"
             aria-label="Choose site theme"
-            className="glass-surface-highlight absolute right-0 top-[calc(100%+10px)] z-50 w-64 rounded-2xl p-2 shadow-2xl"
+            className="glass-surface absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-xl p-1.5 shadow-xl"
           >
-            <div className="px-2.5 py-1.5 text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
-              Site Theme
-            </div>
-            <div className="space-y-1">
-              {SITE_THEMES.map((theme) => {
-                const selected = theme.id === siteTheme;
-                return (
-                  <button
-                    key={theme.id}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onClick={() => {
-                      onChangeSiteTheme(theme.id);
-                      setOpen(false);
-                    }}
-                    className={`flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors touch-manipulation ${
-                      selected
-                        ? 'bg-white/12 text-[#f4f7fb]'
-                        : 'text-[#cbd5e8] hover:bg-white/[0.06] hover:text-white'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="h-5 w-5 shrink-0 rounded-lg border border-white/25 shadow-inner"
-                        style={{
-                          background: `linear-gradient(135deg, ${theme.swatchFrom}, ${theme.swatchTo})`,
+            {(['Light', 'Dark'] as const).map((groupName, gIdx) => (
+              <div
+                key={groupName}
+                className={gIdx > 0 ? 'mt-1.5 border-t border-[var(--site-divider)] pt-1.5' : ''}
+              >
+                <div className="px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--site-text-muted)]">
+                  {groupName}
+                </div>
+                <div className="space-y-0.5">
+                  {SITE_THEMES.filter((t) => t.mode === groupName).map((theme) => {
+                    const selected = theme.id === siteTheme;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => {
+                          onChangeSiteTheme(theme.id);
+                          setOpen(false);
                         }}
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold leading-tight">{theme.label}</div>
-                        <div className="truncate text-[10px] text-[#8d9cb8]">
-                          {theme.description}
+                        className={`flex min-h-[42px] w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors touch-manipulation ${
+                          selected
+                            ? 'bg-[var(--site-control-hover)] text-[var(--site-text)]'
+                            : 'text-[var(--site-text-secondary)] hover:bg-[var(--site-control-bg)] hover:text-[var(--site-text)]'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="relative h-5 w-5 shrink-0 overflow-hidden rounded-[5px] border border-black/20"
+                            style={{ backgroundColor: theme.canvasSwatch }}
+                          >
+                            <span
+                              className="absolute right-0 bottom-0 h-2.5 w-2.5"
+                              style={{ backgroundColor: theme.accentSwatch }}
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold leading-tight text-[var(--site-text)]">
+                              {theme.label}
+                            </div>
+                            <div className="truncate text-[10px] text-[var(--site-text-muted)]">
+                              {theme.description}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                    {selected && (
-                      <Check
-                        className="h-3.5 w-3.5 shrink-0 text-[#f4f7fb]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+                        {selected && (
+                          <Check
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--site-accent-soft)]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </motion.div>
         )}
       </AnimatePresence>

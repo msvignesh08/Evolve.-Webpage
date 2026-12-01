@@ -1,55 +1,85 @@
-export type SiteThemeId = 'signature' | 'dark' | 'phantom' | 'emerald';
+export type SiteThemeId = 'signature' | 'paper' | 'stone' | 'dark' | 'emerald' | 'amber';
 
 export interface SiteThemeDefinition {
   id: SiteThemeId;
   label: string;
+  mode: 'Light' | 'Dark';
   description: string;
   themeColor: string;
-  swatchFrom: string;
-  swatchTo: string;
+  canvasSwatch: string;
+  accentSwatch: string;
 }
 
 export const DEFAULT_SITE_THEME: SiteThemeId = 'signature';
 
 export const SITE_THEMES: SiteThemeDefinition[] = [
   {
+    id: 'paper',
+    label: 'Paper',
+    mode: 'Light',
+    description: 'Archival warm paper & cobalt',
+    themeColor: '#f6f6f3',
+    canvasSwatch: '#f6f6f3',
+    accentSwatch: '#1d4ed8',
+  },
+  {
+    id: 'stone',
+    label: 'Stone',
+    mode: 'Light',
+    description: 'Mineral stone & graphite ink',
+    themeColor: '#ecece6',
+    canvasSwatch: '#ecece6',
+    accentSwatch: '#18181b',
+  },
+  {
     id: 'signature',
-    label: 'Signature',
-    description: 'Cobalt sapphire & mint frosted glass',
-    themeColor: '#070a10',
-    swatchFrom: '#3b82f6',
-    swatchTo: '#34d399',
+    label: 'Obsidian',
+    mode: 'Dark',
+    description: 'Neutral slate & cobalt',
+    themeColor: '#0b0d10',
+    canvasSwatch: '#0b0d10',
+    accentSwatch: '#2563eb',
   },
   {
     id: 'dark',
-    label: 'Dark',
-    description: 'True OLED pitch-black & titanium silver',
+    label: 'OLED',
+    mode: 'Dark',
+    description: 'True black & zinc monochrome',
     themeColor: '#000000',
-    swatchFrom: '#f4f4f5',
-    swatchTo: '#52525b',
-  },
-  {
-    id: 'phantom',
-    label: 'Phantom',
-    description: 'Electric violet & cyan neon glass',
-    themeColor: '#080612',
-    swatchFrom: '#8b5cf6',
-    swatchTo: '#22d3ee',
+    canvasSwatch: '#000000',
+    accentSwatch: '#f4f4f5',
   },
   {
     id: 'emerald',
-    label: 'Emerald',
-    description: 'Deep pine slate & botanical mint',
-    themeColor: '#050c0a',
-    swatchFrom: '#10b981',
-    swatchTo: '#2dd4bf',
+    label: 'Pine',
+    mode: 'Dark',
+    description: 'Deep pine charcoal & emerald',
+    themeColor: '#090d0b',
+    canvasSwatch: '#090d0b',
+    accentSwatch: '#047857',
+  },
+  {
+    id: 'amber',
+    label: 'Brass',
+    mode: 'Dark',
+    description: 'Warm charcoal & studio brass',
+    themeColor: '#0d0b09',
+    canvasSwatch: '#0d0b09',
+    accentSwatch: '#f59e0b',
   },
 ];
 
 export function isValidSiteThemeId(value: unknown): value is SiteThemeId {
-  return value === 'signature' || value === 'dark' || value === 'phantom' || value === 'emerald';
+  return (
+    value === 'signature' ||
+    value === 'paper' ||
+    value === 'stone' ||
+    value === 'dark' ||
+    value === 'emerald' ||
+    value === 'amber'
+  );
 }
 
 export function getSiteThemeMeta(id: SiteThemeId): SiteThemeDefinition {
-  return SITE_THEMES.find((t) => t.id === id) ?? SITE_THEMES[0];
+  return SITE_THEMES.find((t) => t.id === id) ?? SITE_THEMES[2];
 }

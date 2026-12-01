@@ -2,21 +2,44 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   CalendarClock,
+  Camera,
   Check,
   ChevronLeft,
   Copy,
+  Gift,
   Home,
   Minus,
   Pause,
   Play,
   Plus,
+  QrCode,
   Search,
   Settings,
   TrendingUp,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
-import { AppEntry, DemoTab, StudyBlockEntry, THEMES, ThemeId } from './focusDemoTypes';
+import {
+  AppEntry,
+  BUDDY_PROFILES,
+  BUDDY_STYLES,
+  BuddyId,
+  BuddyStyleId,
+  DIAL_STYLES,
+  DemoTab,
+  DialStyleId,
+  StudyBlockEntry,
+  THEMES,
+  ThemeId,
+  VOICE_PACKS,
+  VoicePackId,
+} from './focusDemoTypes';
+import { FocusBuddy3D } from './FocusBuddy3D';
+import { QrMatrixSvg } from './QrMatrixSvg';
+import { TimerDialSvg } from './TimerDialSvg';
+import { previewVoicePack } from '../utils/voicePackAudio';
 
 const QUOTES = [
   '“Get yourself back on track.”',
@@ -58,6 +81,14 @@ export interface FocusSimulatorControlledProps {
   setActiveTab: (tab: DemoTab) => void;
   themeId: ThemeId;
   setThemeId: (id: ThemeId) => void;
+  dialStyle: DialStyleId;
+  setDialStyle: (id: DialStyleId) => void;
+  buddyId: BuddyId;
+  setBuddyId: (id: BuddyId) => void;
+  buddyStyle: BuddyStyleId;
+  setBuddyStyle: (id: BuddyStyleId) => void;
+  voicePackId: VoicePackId;
+  setVoicePackId: (id: VoicePackId) => void;
   glassEffect: boolean;
   setGlassEffect: (v: boolean) => void;
   vibrantColour: boolean;
@@ -79,6 +110,14 @@ export function FocusAppSimulator({
   setActiveTab,
   themeId,
   setThemeId,
+  dialStyle,
+  setDialStyle,
+  buddyId,
+  setBuddyId,
+  buddyStyle,
+  setBuddyStyle,
+  voicePackId,
+  setVoicePackId,
   glassEffect,
   setGlassEffect,
   vibrantColour,
@@ -95,6 +134,10 @@ export function FocusAppSimulator({
   isFullScreen = false,
 }: FocusSimulatorControlledProps) {
   const activeTheme = THEMES.find((t) => t.id === themeId) ?? THEMES[0];
+  const activeBuddy = BUDDY_PROFILES.find((b) => b.id === buddyId) ?? BUDDY_PROFILES[0];
+  const activeBuddyStyle = BUDDY_STYLES.find((s) => s.id === buddyStyle) ?? BUDDY_STYLES[2];
+  const activeVoicePack = VOICE_PACKS.find((v) => v.id === voicePackId) ?? VOICE_PACKS[0];
+  const activeDial = DIAL_STYLES.find((d) => d.id === dialStyle) ?? DIAL_STYLES[0];
 
   const [studyTopic, setStudyTopic] = useState('General study');
   const [durationMins, setDurationMins] = useState(5);
@@ -125,10 +168,15 @@ export function FocusAppSimulator({
   const [studyBlocks, setStudyBlocks] = useState<StudyBlockEntry[]>(INITIAL_BLOCKS);
   const [newBlockAddedToast, setNewBlockAddedToast] = useState(false);
   const [joinedRoom, setJoinedRoom] = useState(false);
+  const [roomAuthMode, setRoomAuthMode] = useState<'code' | 'qr'>('qr');
   const [roomCodeInput, setRoomCodeInput] = useState('482-910');
   const [activeRoomCode, setActiveRoomCode] = useState('482-910');
   const [roomJoinError, setRoomJoinError] = useState<string | null>(null);
   const [copiedRoomCode, setCopiedRoomCode] = useState(false);
+  const [copiedDeepLink, setCopiedDeepLink] = useState(false);
+  const [giftCodeInput, setGiftCodeInput] = useState('');
+  const [giftClaimFeedback, setGiftClaimFeedback] = useState<string | null>(null);
+  const [claimedGiftIds, setClaimedGiftIds] = useState<string[]>(['pro-pass']);
 
   // Trigger blocked popup from external quick-scenario button
   useEffect(() => {
@@ -207,6 +255,7 @@ export function FocusAppSimulator({
   const handleStartSession = () => {
     setSecondsLeft(durationMins * 60);
     setSessionState('running');
+    previewVoicePack(voicePackId, 'start');
   };
 
   const openEmergencyExit = () => {
@@ -261,14 +310,12 @@ export function FocusAppSimulator({
     sessionState === 'ready'
       ? 1
       : Math.max(0.04, secondsLeft / Math.max(1, durationMins * 60));
-  const circumference = 2 * Math.PI * 58;
-  const strokeDashoffset = circumference * (1 - progressRatio);
 
   const cardSurfaceClass = glassEffect
     ? 'border border-white/12 bg-white/[0.055] backdrop-blur-md'
     : 'border border-white/10 bg-[#121620]';
 
-  const isLightPantone = themeId === 'cloud-dancer';
+  const isLightPantone = themeId === 'cloud-dancer' || themeId === 'graphite';
   const buttonTextColor = isLightPantone ? '#111722' : '#ffffff';
 
   const canConfirmExit =
@@ -276,12 +323,51 @@ export function FocusAppSimulator({
 
   const handleCopyRoomCode = async () => {
     try {
-      await navigator.clipboard.writeText('482-910');
+      await navigator.clipboard.writeText(activeRoomCode);
     } catch {
       // Ignore clipboard failure
     }
     setCopiedRoomCode(true);
     window.setTimeout(() => setCopiedRoomCode(false), 1800);
+  };
+
+  const handleCopyDeepLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`evolve://join/${activeRoomCode}`);
+    } catch {
+      // Ignore clipboard failure
+    }
+    setCopiedDeepLink(true);
+    window.setTimeout(() => setCopiedDeepLink(false), 1800);
+  };
+
+  const handleCycleBuddy = () => {
+    const idx = BUDDY_PROFILES.findIndex((b) => b.id === buddyId);
+    const next = BUDDY_PROFILES[(idx + 1) % BUDDY_PROFILES.length];
+    setBuddyId(next.id);
+  };
+
+  const handleCycleBuddyStyle = () => {
+    const idx = BUDDY_STYLES.findIndex((s) => s.id === buddyStyle);
+    const next = BUDDY_STYLES[(idx + 1) % BUDDY_STYLES.length];
+    setBuddyStyle(next.id);
+  };
+
+  const handleRedeemGift = (code?: string) => {
+    const normalized = (code ?? giftCodeInput).trim().toUpperCase();
+    if (normalized.length < 4) {
+      setGiftClaimFeedback('Enter a gift code such as EVLV-2026 to preview.');
+      return;
+    }
+    setClaimedGiftIds((prev) =>
+      prev.includes('buddy-pack') ? prev : [...prev, 'buddy-pack', 'chrono-dial'],
+    );
+    setDialStyle('chrono-ticks');
+    setBuddyId('fox');
+    setBuddyStyle('3d');
+    setVoicePackId('study-partner');
+    setGiftCodeInput('');
+    setGiftClaimFeedback(`Unlocked ${normalized}: Fox 3D Buddy, Study Partner Voice & Chrono Ticks active.`);
   };
 
   const handleAddStudyBlock = () => {
@@ -369,7 +455,7 @@ export function FocusAppSimulator({
 
               <div className="mt-3 flex items-center gap-2">
                 <span
-                  className="rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                  className="rounded-lg px-3.5 py-1.5 text-xs font-semibold"
                   style={{
                     backgroundColor: activeTheme.accent,
                     color: buttonTextColor,
@@ -377,7 +463,7 @@ export function FocusAppSimulator({
                 >
                   Default · {allowedCount}
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-[#cbd5e8]">
+                <span className="rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-[#cbd5e8]">
                   + New group
                 </span>
               </div>
@@ -465,7 +551,7 @@ export function FocusAppSimulator({
                   <p className="text-xs text-[#8d9cb8]">Make time for what matters.</p>
                 </div>
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold"
                   style={{
                     color:
                       sessionState === 'running'
@@ -528,7 +614,7 @@ export function FocusAppSimulator({
                       key={t}
                       type="button"
                       onClick={() => setStudyTopic(t)}
-                      className={`min-h-[34px] shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors touch-manipulation ${
+                      className={`min-h-[34px] shrink-0 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors touch-manipulation ${
                         studyTopic === t
                           ? 'border-white/35 bg-white/15 text-[#f4f7fb]'
                           : 'border-white/10 bg-white/[0.04] text-[#9ba8bf] hover:text-[#f4f7fb]'
@@ -540,49 +626,99 @@ export function FocusAppSimulator({
                 </div>
               </div>
 
+              {/* Focus Buddy & Voice Pack Companion Bar */}
+              <div className={`rounded-3xl px-3.5 py-2.5 ${cardSurfaceClass}`}>
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <FocusBuddy3D
+                      buddyId={buddyId}
+                      buddyStyle={buddyStyle}
+                      accent={activeTheme.accent}
+                      ringTo={activeTheme.ringTo}
+                      state={sessionState}
+                      size={46}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-[#f4f7fb]">
+                        {activeBuddy.name} ·{' '}
+                        <span className="font-normal text-[#9ba8bf]">
+                          {activeBuddyStyle.name} · {activeBuddy.role}
+                        </span>
+                      </p>
+                      <p className="truncate text-[10px] text-[#8d9cb8]">
+                        {sessionState === 'running'
+                          ? `Focusing · ${activeVoicePack.name}`
+                          : sessionState === 'paused'
+                            ? 'Resting until you resume'
+                            : `Voice: ${activeVoicePack.name}`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleCycleBuddyStyle}
+                      title="Switch 2D / 3D Flat / 3D style"
+                      className="min-h-[34px] shrink-0 rounded-lg border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[10px] font-semibold text-[#cbd5e8] transition-colors hover:bg-white/[0.12] touch-manipulation"
+                    >
+                      {activeBuddyStyle.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCycleBuddy}
+                      className="min-h-[34px] shrink-0 rounded-lg border border-white/12 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#f4f7fb] transition-colors hover:bg-white/[0.12] touch-manipulation"
+                    >
+                      Switch
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* Timer Ring Card */}
               <div className={`rounded-3xl p-4 text-center sm:p-5 ${cardSurfaceClass}`}>
-                <div className="relative mx-auto flex h-[152px] w-[152px] items-center justify-center">
-                  <svg className="h-full w-full -rotate-90" viewBox="0 0 132 132" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="appRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor={activeTheme.ringTo} />
-                        <stop offset="100%" stopColor={activeTheme.accent} />
-                      </linearGradient>
-                    </defs>
-                    <circle
-                      cx="66"
-                      cy="66"
-                      r="58"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.09)"
-                      strokeWidth="10"
-                    />
-                    <circle
-                      cx="66"
-                      cy="66"
-                      r="58"
-                      fill="none"
-                      stroke="url(#appRingGrad)"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                      className="transition-[stroke-dashoffset] duration-300 ease-out"
-                    />
-                  </svg>
+                <div className="relative mx-auto flex h-[156px] w-[156px] items-center justify-center">
+                  <TimerDialSvg
+                    dialStyle={dialStyle}
+                    progressRatio={progressRatio}
+                    accent={activeTheme.accent}
+                    ringTo={activeTheme.ringTo}
+                  />
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="font-mono text-3xl font-bold tracking-tight text-[#f4f7fb] tabular-nums">
                       {formatClock(secondsLeft)}
                     </span>
                     <span className="mt-1 text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
                       {sessionState === 'ready'
-                        ? `${durationMins} min session`
+                        ? `${durationMins} min · ${activeDial.name}`
                         : sessionState === 'running'
                           ? 'Focus'
                           : 'Paused'}
                     </span>
                   </div>
+                </div>
+
+                {/* New Dial Selector Strip */}
+                <div className="mt-3 flex items-center justify-center gap-1.5 overflow-x-auto pb-0.5">
+                  {DIAL_STYLES.map((d) => {
+                    const selected = d.id === dialStyle;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setDialStyle(d.id)}
+                        className="min-h-[30px] shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-semibold transition-colors touch-manipulation"
+                        style={{
+                          borderColor: selected ? activeTheme.accent : 'rgba(255,255,255,0.1)',
+                          backgroundColor: selected
+                            ? activeTheme.accentSoft
+                            : 'rgba(255,255,255,0.03)',
+                          color: selected ? '#f4f7fb' : '#8d9cb8',
+                        }}
+                      >
+                        {d.name}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {sessionState === 'ready' ? (
@@ -593,7 +729,7 @@ export function FocusAppSimulator({
                           key={m}
                           type="button"
                           onClick={() => handleDurationChange(m)}
-                          className="min-h-[38px] rounded-full border text-[11px] font-semibold transition-colors touch-manipulation"
+                          className="min-h-[38px] rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation"
                           style={{
                             borderColor:
                               durationMins === m ? activeTheme.accent : 'rgba(255,255,255,0.12)',
@@ -612,7 +748,7 @@ export function FocusAppSimulator({
                         type="button"
                         aria-label="Decrease duration"
                         onClick={() => handleDurationChange(durationMins - 5)}
-                        className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
+                        className="grid h-9 w-9 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
                       >
                         <Minus className="h-4 w-4" />
                       </button>
@@ -623,7 +759,7 @@ export function FocusAppSimulator({
                         type="button"
                         aria-label="Increase duration"
                         onClick={() => handleDurationChange(durationMins + 5)}
-                        className="grid h-9 w-9 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
+                        className="grid h-9 w-9 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
                       >
                         <Plus className="h-4 w-4" />
                       </button>
@@ -636,7 +772,7 @@ export function FocusAppSimulator({
                       <button
                         type="button"
                         onClick={() => setShowAllowedAppsScreen(true)}
-                        className="mt-2 inline-flex min-h-[34px] items-center rounded-full px-3.5 py-1 text-xs font-semibold touch-manipulation"
+                        className="mt-2 inline-flex min-h-[34px] items-center rounded-lg px-3.5 py-1.5 text-xs font-semibold touch-manipulation"
                         style={{
                           backgroundColor: activeTheme.accentSoft,
                           color: activeTheme.ringTo,
@@ -682,7 +818,7 @@ export function FocusAppSimulator({
                     <button
                       type="button"
                       onClick={handleStartSession}
-                      className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-full text-sm font-bold transition-transform active:scale-[0.98] touch-manipulation"
+                      className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-xl px-5 py-3 text-sm font-bold transition-transform active:scale-[0.98] touch-manipulation"
                       style={{
                         background: `linear-gradient(90deg, ${activeTheme.accent}, ${activeTheme.ringTo})`,
                         color: buttonTextColor,
@@ -700,7 +836,7 @@ export function FocusAppSimulator({
                           onClick={() =>
                             setSessionState((s) => (s === 'running' ? 'paused' : 'running'))
                           }
-                          className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.08] text-xs font-semibold text-[#f4f7fb] touch-manipulation"
+                          className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-2.5 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
                         >
                           {sessionState === 'running' ? (
                             <>
@@ -718,7 +854,7 @@ export function FocusAppSimulator({
                       <button
                         type="button"
                         onClick={openEmergencyExit}
-                        className="flex min-h-[46px] flex-1 items-center justify-center rounded-full border border-rose-500/35 bg-rose-500/15 text-xs font-semibold text-rose-200 touch-manipulation"
+                        className="flex min-h-[46px] flex-1 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/15 px-4 py-2.5 text-xs font-semibold text-rose-200 touch-manipulation"
                       >
                         Emergency exit
                       </button>
@@ -821,80 +957,187 @@ export function FocusAppSimulator({
               transition={{ duration: 0.16 }}
               className="flex flex-col gap-3.5 pb-2"
             >
-              <div>
-                <h3 className="font-display text-2xl font-bold text-[#f4f7fb]">Rooms</h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#8d9cb8]">
-                  Focus with friends. Only a join code is required — no accounts or extra setup.
-                </p>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-2xl font-bold text-[#f4f7fb]">Rooms</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#8d9cb8]">
+                    Co-focus via QR login or join code — no account or password required.
+                  </p>
+                </div>
               </div>
 
-              {/* Code-only Instant Join Card */}
-              <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold tracking-wider text-[#9ba8bf] uppercase">
-                    Join with code
+              {/* Segmented Mode Toggle: QR Login vs Join Code */}
+              <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1">
+                <button
+                  type="button"
+                  onClick={() => setRoomAuthMode('qr')}
+                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors touch-manipulation ${
+                    roomAuthMode === 'qr'
+                      ? 'bg-white/[0.12] text-[#f4f7fb]'
+                      : 'text-[#8d9cb8] hover:text-[#f4f7fb]'
+                  }`}
+                >
+                  <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>QR Login</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoomAuthMode('code')}
+                  className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-colors touch-manipulation ${
+                    roomAuthMode === 'code'
+                      ? 'bg-white/[0.12] text-[#f4f7fb]'
+                      : 'text-[#8d9cb8] hover:text-[#f4f7fb]'
+                  }`}
+                >
+                  <span>Join Code</span>
+                </button>
+              </div>
+
+              {roomAuthMode === 'qr' ? (
+                <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold tracking-wider text-[#9ba8bf] uppercase">
+                      Instant QR Room Login
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold text-[#34d399]">
+                      evolve://join
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-3.5">
+                    <QrMatrixSvg
+                      value={`evolve://join/${activeRoomCode}`}
+                      accent={activeTheme.accent}
+                      size={96}
+                      className="shrink-0"
+                    />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className="text-xs font-semibold text-[#f4f7fb]">
+                        Scan to enter room {activeRoomCode}
+                      </p>
+                      <p className="text-[11px] leading-snug text-[#8d9cb8]">
+                        Point your camera at a friend&apos;s Evolve QR card to join with your 3D buddy.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRoomJoinError(null);
+                          setJoinedRoom((prev) => !prev);
+                        }}
+                        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold touch-manipulation"
+                        style={{
+                          backgroundColor: activeTheme.accent,
+                          color: buttonTextColor,
+                        }}
+                      >
+                        <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{joinedRoom ? 'Leave QR room' : 'Simulate QR scan'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Code-only Instant Join Card */
+                <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold tracking-wider text-[#9ba8bf] uppercase">
+                      Join with code
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold text-[#34d399]">
+                      Code only
+                    </span>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (joinedRoom) {
+                        setJoinedRoom(false);
+                        setRoomJoinError(null);
+                        return;
+                      }
+                      const trimmed = roomCodeInput.trim();
+                      if (trimmed.length < 3) {
+                        setRoomJoinError('Enter a join code (at least 3 characters).');
+                        return;
+                      }
+                      setRoomJoinError(null);
+                      setActiveRoomCode(trimmed);
+                      setJoinedRoom(true);
+                    }}
+                    className="mt-2.5 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={roomCodeInput}
+                      maxLength={12}
+                      disabled={joinedRoom}
+                      onChange={(e) => {
+                        setRoomCodeInput(e.target.value.toUpperCase());
+                        if (roomJoinError) setRoomJoinError(null);
+                      }}
+                      placeholder="e.g. 482-910"
+                      aria-label="Room join code"
+                      className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-white/12 bg-black/30 px-3 font-mono text-sm font-semibold tracking-wider text-[#f4f7fb] placeholder:text-[#6b7890] focus:border-[#60a5fa] focus:outline-none disabled:opacity-60"
+                    />
+                    <button
+                      type="submit"
+                      className="min-h-[42px] shrink-0 rounded-xl px-4 text-xs font-bold touch-manipulation"
+                      style={{
+                        backgroundColor: activeTheme.accent,
+                        color: buttonTextColor,
+                      }}
+                    >
+                      {joinedRoom ? 'Leave' : 'Join'}
+                    </button>
+                  </form>
+
+                  {roomJoinError && (
+                    <p className="mt-2 text-[11px] text-amber-300">{roomJoinError}</p>
+                  )}
+                </div>
+              )}
+
+              {/* Live Buddies in Room */}
+              <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
+                    {joinedRoom ? `Active in ${activeRoomCode}` : 'Co-focus buddies preview'}
                   </span>
-                  <span className="font-mono text-[10px] font-semibold text-[#34d399]">
-                    Code only
+                  <span className="font-mono text-[10px] text-[#34d399] tabular-nums">
+                    {joinedRoom ? '3 focusing' : 'Ready'}
                   </span>
                 </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (joinedRoom) {
-                      setJoinedRoom(false);
-                      setRoomJoinError(null);
-                      return;
-                    }
-                    const trimmed = roomCodeInput.trim();
-                    if (trimmed.length < 3) {
-                      setRoomJoinError('Enter a join code (at least 3 characters).');
-                      return;
-                    }
-                    setRoomJoinError(null);
-                    setActiveRoomCode(trimmed);
-                    setJoinedRoom(true);
-                  }}
-                  className="mt-2.5 flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={roomCodeInput}
-                    maxLength={12}
-                    disabled={joinedRoom}
-                    onChange={(e) => {
-                      setRoomCodeInput(e.target.value.toUpperCase());
-                      if (roomJoinError) setRoomJoinError(null);
-                    }}
-                    placeholder="e.g. 482-910"
-                    aria-label="Room join code"
-                    className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-white/12 bg-black/30 px-3 font-mono text-sm font-semibold tracking-wider text-[#f4f7fb] placeholder:text-[#6b7890] focus:border-[#60a5fa] focus:outline-none disabled:opacity-60"
-                  />
-                  <button
-                    type="submit"
-                    className="min-h-[42px] shrink-0 rounded-xl px-4 text-xs font-bold touch-manipulation"
-                    style={{
-                      backgroundColor: activeTheme.accent,
-                      color: buttonTextColor,
-                    }}
-                  >
-                    {joinedRoom ? 'Leave' : 'Join'}
-                  </button>
-                </form>
-
-                {roomJoinError && (
-                  <p className="mt-2 text-[11px] text-amber-300">{roomJoinError}</p>
-                )}
-
-                <p className="mt-2 text-[11px] text-[#8d9cb8]">
-                  {joinedRoom
-                    ? `Connected to ${activeRoomCode} · 3 people focusing · 45m active`
-                    : 'No password or account needed — enter any code to preview.'}
-                </p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {[
+                    { name: 'You', buddy: buddyId, mins: '45m', active: true },
+                    { name: 'Aarav', buddy: 'panda' as BuddyId, mins: '42m', active: joinedRoom },
+                    { name: 'Maya', buddy: 'fox' as BuddyId, mins: '38m', active: joinedRoom },
+                  ].map((member) => (
+                    <div
+                      key={member.name}
+                      className="flex flex-col items-center rounded-2xl border border-white/10 bg-black/25 px-2 py-2.5 text-center"
+                    >
+                      <FocusBuddy3D
+                        buddyId={member.buddy}
+                        buddyStyle={buddyStyle}
+                        accent={activeTheme.accent}
+                        ringTo={activeTheme.ringTo}
+                        state={member.active ? 'running' : 'paused'}
+                        size={42}
+                      />
+                      <span className="mt-1 text-[11px] font-semibold text-[#f4f7fb]">
+                        {member.name}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#8d9cb8] tabular-nums">
+                        {member.active ? member.mins : 'Waiting'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              {/* Share Your Join Code Card */}
+              {/* Share Room Code & Deep Link Card */}
               <div
                 className="rounded-3xl border p-4"
                 style={{
@@ -903,32 +1146,36 @@ export function FocusAppSimulator({
                 }}
               >
                 <span className="text-[10px] font-semibold tracking-wider text-[#c4d0e6] uppercase">
-                  Your room code
+                  Your room pass
                 </span>
-                <div className="mt-1.5 flex items-center justify-between">
+                <div className="mt-1.5 flex items-center justify-between gap-2">
                   <p className="font-mono text-2xl font-bold tracking-wider text-[#f4f7fb] tabular-nums">
-                    482-910
+                    {activeRoomCode}
                   </p>
-                  <button
-                    type="button"
-                    onClick={handleCopyRoomCode}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/15 bg-black/25 px-3 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
-                  >
-                    {copiedRoomCode ? (
-                      <>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleCopyRoomCode}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-white/15 bg-black/25 px-2.5 text-[11px] font-semibold text-[#f4f7fb] touch-manipulation"
+                    >
+                      {copiedRoomCode ? (
                         <Check className="h-3.5 w-3.5 text-[#34d399]" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
+                      ) : (
                         <Copy className="h-3.5 w-3.5" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
+                      )}
+                      <span>{copiedRoomCode ? 'Copied' : 'Code'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyDeepLink}
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-white/15 bg-black/25 px-2.5 text-[11px] font-semibold text-[#f4f7fb] touch-manipulation"
+                    >
+                      <span>{copiedDeepLink ? 'Link copied' : 'QR link'}</span>
+                    </button>
+                  </div>
                 </div>
                 <p className="mt-2 text-xs text-[#c4d0e6]">
-                  Share this code — friends only need the join code to start together.
+                  Friends scan your QR or enter the join code to co-focus together.
                 </p>
               </div>
             </motion.div>
@@ -951,7 +1198,7 @@ export function FocusAppSimulator({
               <button
                 type="button"
                 onClick={handleAddStudyBlock}
-                className="flex min-h-[48px] w-full items-center justify-center rounded-full text-sm font-bold transition-transform active:scale-[0.98] touch-manipulation"
+                className="flex min-h-[48px] w-full items-center justify-center rounded-xl px-5 py-3 text-sm font-bold transition-transform active:scale-[0.98] touch-manipulation"
                 style={{
                   background: `linear-gradient(90deg, ${activeTheme.accent}, ${activeTheme.ringTo})`,
                   color: buttonTextColor,
@@ -1163,11 +1410,21 @@ export function FocusAppSimulator({
                 </div>
               </div>
 
-              {/* 06 Rewards */}
+              {/* 06 Rewards & Gifts */}
               <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
-                <span className="text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
-                  06 Rewards
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
+                    06 Rewards &amp; Gifts
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('settings')}
+                    className="text-[11px] font-semibold"
+                    style={{ color: activeTheme.ringTo }}
+                  >
+                    Gift vault
+                  </button>
+                </div>
                 <p className="mt-0.5 font-display text-lg font-bold text-[#f4f7fb]">
                   Emergency passes
                 </p>
@@ -1175,7 +1432,7 @@ export function FocusAppSimulator({
                   {emergencyPasses} / 5
                 </p>
                 <p className="mt-1.5 text-[11px] leading-relaxed text-[#8d9cb8]">
-                  3 more completed sessions of 15+ minutes earns a pass. Stricter sessions count double.
+                  3 more completed sessions of 15+ minutes earns a pass. {claimedGiftIds.length} in-app gift drops unlocked.
                 </p>
               </div>
 
@@ -1227,6 +1484,231 @@ export function FocusAppSimulator({
             >
               <h3 className="font-display text-2xl font-bold text-[#f4f7fb]">Settings</h3>
 
+              {/* Focus Buddies (2D / 3D Flat / 3D) & Timer Dials */}
+              <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
+                    Focus Buddies &amp; Dials
+                  </span>
+                  <span className="font-mono text-[10px] text-[#9ba8bf]">
+                    {activeBuddy.name} · {activeBuddyStyle.name}
+                  </span>
+                </div>
+
+                {/* 2D / 3D Flat / 3D Style Switcher */}
+                <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
+                  {BUDDY_STYLES.map((st) => {
+                    const selected = st.id === buddyStyle;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setBuddyStyle(st.id)}
+                        className="min-h-[34px] rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors touch-manipulation"
+                        style={{
+                          backgroundColor: selected ? activeTheme.accentSoft : 'transparent',
+                          color: selected ? '#f4f7fb' : '#8d9cb8',
+                        }}
+                      >
+                        {st.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+                  {BUDDY_PROFILES.map((b) => {
+                    const selected = b.id === buddyId;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setBuddyId(b.id)}
+                        className="flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition-colors touch-manipulation"
+                        style={{
+                          borderColor: selected ? activeTheme.accent : 'rgba(255,255,255,0.1)',
+                          backgroundColor: selected
+                            ? activeTheme.accentSoft
+                            : 'rgba(255,255,255,0.03)',
+                        }}
+                      >
+                        <FocusBuddy3D
+                          buddyId={b.id}
+                          buddyStyle={buddyStyle}
+                          accent={activeTheme.accent}
+                          ringTo={activeTheme.ringTo}
+                          state={selected ? 'running' : 'ready'}
+                          size={32}
+                        />
+                        <span className="mt-1 text-[10px] font-semibold text-[#f4f7fb]">
+                          {b.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-3.5 text-[11px] font-medium text-[#9ba8bf]">Timer dial style</p>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  {DIAL_STYLES.map((d) => {
+                    const selected = d.id === dialStyle;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setDialStyle(d.id)}
+                        className="min-h-[42px] rounded-xl border px-3 py-1.5 text-left transition-colors touch-manipulation"
+                        style={{
+                          borderColor: selected ? activeTheme.accent : 'rgba(255,255,255,0.1)',
+                          backgroundColor: selected
+                            ? activeTheme.accentSoft
+                            : 'rgba(255,255,255,0.03)',
+                        }}
+                      >
+                        <span className="block text-[11px] font-semibold text-[#f4f7fb]">
+                          {d.name}
+                        </span>
+                        <span className="block text-[9px] text-[#8d9cb8]">{d.detail}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* In-App Voice Packs */}
+              <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
+                    <Volume2 className="h-3.5 w-3.5 text-[#60a5fa]" aria-hidden="true" />
+                    <span>Voice Packs</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => previewVoicePack(voicePackId, 'preview')}
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-[#f4f7fb] transition-colors hover:bg-white/[0.12] touch-manipulation"
+                  >
+                    {voicePackId === 'silent' ? (
+                      <VolumeX className="h-3 w-3 text-[#8d9cb8]" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="h-3 w-3 text-[#34d399]" aria-hidden="true" />
+                    )}
+                    <span>Preview</span>
+                  </button>
+                </div>
+
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                  {VOICE_PACKS.map((vp) => {
+                    const selected = vp.id === voicePackId;
+                    return (
+                      <button
+                        key={vp.id}
+                        type="button"
+                        onClick={() => {
+                          setVoicePackId(vp.id);
+                          previewVoicePack(vp.id, 'preview');
+                        }}
+                        className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors touch-manipulation"
+                        style={{
+                          borderColor: selected ? activeTheme.accent : 'rgba(255,255,255,0.1)',
+                          backgroundColor: selected
+                            ? activeTheme.accentSoft
+                            : 'rgba(255,255,255,0.03)',
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <span className="block text-xs font-semibold text-[#f4f7fb]">
+                            {vp.name}
+                          </span>
+                          <span className="block truncate text-[10px] text-[#8d9cb8]">
+                            {vp.detail}
+                          </span>
+                        </div>
+                        <span
+                          className="shrink-0 font-mono text-[10px] font-semibold"
+                          style={{ color: selected ? activeTheme.ringTo : '#7c89a1' }}
+                        >
+                          {selected ? 'Active' : 'Select'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* In-App Gift Vault */}
+              <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
+                    <Gift className="h-3.5 w-3.5 text-[#60a5fa]" aria-hidden="true" />
+                    <span>Gift Vault</span>
+                  </span>
+                  <span className="font-mono text-[10px] text-[#8d9cb8]">EVLV-84A2-91F0</span>
+                </div>
+
+                <div className="mt-2.5 space-y-2">
+                  {[
+                    { id: 'pro-pass', name: 'Evolve Pro · Gift Drop', note: 'Active on device' },
+                    { id: 'chrono-dial', name: 'Chrono Ticks Dial Pack', note: 'Dial skin unlock' },
+                    { id: 'buddy-pack', name: 'Fox 3D & Voice Pack', note: 'Companion & audio unlock' },
+                  ].map((g) => {
+                    const unlocked = claimedGiftIds.includes(g.id);
+                    return (
+                      <div
+                        key={g.id}
+                        className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/25 px-3 py-2"
+                      >
+                        <div>
+                          <span className="block text-xs font-semibold text-[#f4f7fb]">
+                            {g.name}
+                          </span>
+                          <span className="text-[10px] text-[#8d9cb8]">{g.note}</span>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 font-mono text-[10px] font-semibold ${
+                            unlocked ? 'text-[#34d399]' : 'text-[#8d9cb8]'
+                          }`}
+                        >
+                          {unlocked ? (
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <Gift className="h-3 w-3" aria-hidden="true" />
+                          )}
+                          <span>{unlocked ? 'Claimed' : 'Ready'}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-3 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={giftCodeInput}
+                    onChange={(e) => setGiftCodeInput(e.target.value.toUpperCase())}
+                    placeholder="Gift code (try EVLV-2026)"
+                    aria-label="Gift code"
+                    className="min-h-[40px] min-w-0 flex-1 rounded-xl border border-white/12 bg-black/30 px-3 font-mono text-xs text-[#f4f7fb] placeholder:text-[#6b7890] focus:border-[#60a5fa] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRedeemGift(giftCodeInput || 'EVLV-2026')}
+                    className="min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-bold touch-manipulation"
+                    style={{
+                      backgroundColor: activeTheme.accent,
+                      color: buttonTextColor,
+                    }}
+                  >
+                    Redeem
+                  </button>
+                </div>
+
+                {giftClaimFeedback && (
+                  <p className="mt-2 text-[11px] leading-snug text-[#34d399]">
+                    {giftClaimFeedback}
+                  </p>
+                )}
+              </div>
+
               {/* Customisation */}
               <div className={`rounded-3xl p-4 ${cardSurfaceClass}`}>
                 <span className="text-[10px] font-semibold tracking-widest text-[#8d9cb8] uppercase">
@@ -1245,7 +1727,7 @@ export function FocusAppSimulator({
                               key={t.id}
                               type="button"
                               onClick={() => setThemeId(t.id)}
-                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors touch-manipulation"
+                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors touch-manipulation"
                               style={{
                                 borderColor: selected ? t.accent : 'rgba(255,255,255,0.12)',
                                 backgroundColor: selected
@@ -1255,7 +1737,7 @@ export function FocusAppSimulator({
                               }}
                             >
                               <span
-                                className="h-3 w-3 rounded-full"
+                                className="h-3 w-3 rounded-[3px]"
                                 style={{ backgroundColor: t.accent }}
                               />
                               <span>{t.name}</span>
@@ -1331,7 +1813,7 @@ export function FocusAppSimulator({
                       type="button"
                       aria-label="Decrease default length"
                       onClick={() => handleDurationChange(durationMins - 5)}
-                      className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
+                      className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -1342,7 +1824,7 @@ export function FocusAppSimulator({
                       type="button"
                       aria-label="Increase default length"
                       onClick={() => handleDurationChange(durationMins + 5)}
-                      className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
+                      className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -1355,7 +1837,7 @@ export function FocusAppSimulator({
                       type="button"
                       aria-label="Decrease daily goal"
                       onClick={() => setDailyGoalMins((g) => Math.max(5, g - 5))}
-                      className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
+                      className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -1366,7 +1848,7 @@ export function FocusAppSimulator({
                       type="button"
                       aria-label="Increase daily goal"
                       onClick={() => setDailyGoalMins((g) => Math.min(180, g + 5))}
-                      className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
+                      className="grid h-8 w-8 place-items-center rounded-lg border border-white/15 bg-white/[0.05] text-[#f4f7fb] touch-manipulation"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -1385,7 +1867,7 @@ export function FocusAppSimulator({
                 <button
                   type="button"
                   onClick={() => setShowAllowedAppsScreen(true)}
-                  className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-xs font-semibold text-[#f4f7fb] touch-manipulation"
+                  className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
                 >
                   Manage groups and apps
                 </button>
@@ -1455,14 +1937,14 @@ export function FocusAppSimulator({
                   <button
                     type="button"
                     onClick={() => setLegalModal('privacy')}
-                    className="min-h-[42px] rounded-full border border-white/15 bg-white/[0.06] text-xs font-semibold text-[#f4f7fb] touch-manipulation"
+                    className="min-h-[42px] rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
                   >
                     Privacy
                   </button>
                   <button
                     type="button"
                     onClick={() => setLegalModal('terms')}
-                    className="min-h-[42px] rounded-full border border-white/15 bg-white/[0.06] text-xs font-semibold text-[#f4f7fb] touch-manipulation"
+                    className="min-h-[42px] rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
                   >
                     Terms
                   </button>
@@ -1554,7 +2036,7 @@ export function FocusAppSimulator({
               <button
                 type="button"
                 onClick={() => setShowBlockedPopup(false)}
-                className="mt-5 flex min-h-[46px] w-full items-center justify-center rounded-full text-xs font-bold touch-manipulation"
+                className="mt-5 flex min-h-[46px] w-full items-center justify-center rounded-xl px-5 py-3 text-xs font-bold touch-manipulation"
                 style={{
                   backgroundColor: activeTheme.accent,
                   color: buttonTextColor,
@@ -1614,7 +2096,7 @@ export function FocusAppSimulator({
                   type="button"
                   disabled={!canConfirmExit}
                   onClick={confirmEmergencyExit}
-                  className="min-h-[42px] rounded-full bg-rose-500/20 px-4 text-xs font-semibold text-rose-200 transition-opacity disabled:opacity-40 touch-manipulation"
+                  className="min-h-[42px] rounded-xl bg-rose-500/20 px-4 py-2 text-xs font-semibold text-rose-200 transition-opacity disabled:opacity-40 touch-manipulation"
                 >
                   End session
                 </button>
@@ -1642,7 +2124,7 @@ export function FocusAppSimulator({
                   type="button"
                   aria-label="Close modal"
                   onClick={() => setLegalModal(null)}
-                  className="grid h-9 w-9 place-items-center rounded-full text-[#9ba8bf] hover:text-white"
+                  className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-[#9ba8bf] hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1670,7 +2152,7 @@ export function FocusAppSimulator({
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
+                className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-[#f4f7fb] touch-manipulation"
               >
                 Close
               </button>

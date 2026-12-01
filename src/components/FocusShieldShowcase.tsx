@@ -9,9 +9,9 @@ const DISTRACTION_FEED = [
 ];
 
 const PROTECTED_TOOLS = [
-  { app: 'Engineering Math', detail: '45 min deep work · Stricter lock active', status: 'ACTIVE' },
-  { app: 'Notes & Calculator', detail: 'Allowed study utilities open', status: 'ALLOWED' },
-  { app: 'Social & Video Apps', detail: 'Quietly paused until session completes', status: 'BLOCKED' },
+  { app: 'Engineering Math', detail: '45 min deep work · Stricter lock active', status: 'Active' },
+  { app: 'Notes & Calculator', detail: 'Allowed study utilities open', status: 'Allowed' },
+  { app: 'Social & Video Apps', detail: 'Quietly paused until session completes', status: 'Blocked' },
 ];
 
 interface FocusShieldShowcaseProps {
@@ -26,18 +26,19 @@ export function FocusShieldShowcase({ versionName }: FocusShieldShowcaseProps) {
     <section className="py-12 sm:py-20">
       <div className="mx-auto grid max-w-[1160px] grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         >
-          <p className="mb-3 text-xs font-semibold tracking-widest text-[#60a5fa] uppercase">
-            Feel the difference
+          <p className="mb-2.5 font-mono text-xs font-medium text-[var(--site-accent-soft)]">
+            05. Focus Shield
           </p>
-          <h2 className="text-balance font-display text-[clamp(1.85rem,3.6vw,3rem)] font-bold leading-[1.1] tracking-[-0.03em] text-[#f4f7fb]">
-            Turn phone noise into <span className="highlight-text">quiet focus.</span>
+          <h2 className="text-balance font-display text-[clamp(1.85rem,3.6vw,3rem)] font-bold leading-[1.1] tracking-[-0.03em] text-[var(--site-text)]">
+            Turn phone noise into{' '}
+            <span className="text-[var(--site-text-secondary)]">quiet focus.</span>
           </h2>
-          <p className="mt-3.5 max-w-[490px] text-[15px] leading-relaxed text-[#9ba8bf] sm:mt-4 sm:text-base">
+          <p className="mt-3.5 max-w-[490px] text-[15px] leading-relaxed text-[var(--site-text-secondary)] sm:mt-4 sm:text-base">
             Toggle the shield to compare how your phone behaves during a study block before you install Evolve.
           </p>
 
@@ -45,15 +46,15 @@ export function FocusShieldShowcase({ versionName }: FocusShieldShowcaseProps) {
           <div
             role="group"
             aria-label="Compare phone modes"
-            className="glass-well mt-6 inline-flex w-full max-w-[380px] items-center gap-1 rounded-2xl p-1.5"
+            className="mt-6 inline-flex w-full max-w-[380px] items-center gap-1 rounded-2xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] p-1.5"
           >
             <button
               type="button"
               onClick={() => setShieldActive(false)}
-              className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-semibold transition-all duration-150 touch-manipulation ${
+              className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-semibold transition-colors duration-150 touch-manipulation ${
                 !shieldActive
-                  ? 'bg-white/12 text-[#f4f7fb] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
-                  : 'text-[#8d9cb8] hover:text-[#dce5f5]'
+                  ? 'bg-[var(--site-surface-bg)] text-[var(--site-text)] shadow-xs ring-1 ring-[var(--site-control-border)]'
+                  : 'text-[var(--site-text-secondary)] hover:text-[var(--site-text)]'
               }`}
             >
               Without Evolve
@@ -61,10 +62,10 @@ export function FocusShieldShowcase({ versionName }: FocusShieldShowcaseProps) {
             <button
               type="button"
               onClick={() => setShieldActive(true)}
-              className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-semibold transition-all duration-150 touch-manipulation ${
+              className={`min-h-[44px] flex-1 rounded-xl px-3 text-xs font-semibold transition-colors duration-150 touch-manipulation ${
                 shieldActive
                   ? 'site-primary-btn'
-                  : 'text-[#8d9cb8] hover:text-[#dce5f5]'
+                  : 'text-[var(--site-text-secondary)] hover:text-[var(--site-text)]'
               }`}
             >
               With Evolve Shield
@@ -74,47 +75,45 @@ export function FocusShieldShowcase({ versionName }: FocusShieldShowcaseProps) {
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <a
               href="#download"
-              className="site-primary-btn inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:-translate-y-0.5 hover:brightness-110 sm:w-auto touch-manipulation"
+              className="site-primary-btn inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:brightness-110 sm:w-auto touch-manipulation"
             >
               <span>Install Evolve {versionLabel}</span>
               <ArrowDown className="h-4 w-4" aria-hidden="true" />
             </a>
-            <span className="text-xs text-[#7c89a1]">
+            <span className="text-xs text-[var(--site-text-muted)]">
               On-device only · Zero accounts
             </span>
           </div>
         </motion.div>
 
-        {/* Interactive Glass Comparison Frame */}
+        {/* Interactive Hairline Comparison Card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          className={`rounded-[28px] p-5 transition-all duration-300 sm:p-7 ${
+          transition={{ duration: 0.45, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className={`rounded-3xl p-6 transition-colors duration-200 sm:p-7 ${
             shieldActive ? 'glass-surface-highlight' : 'glass-surface'
           }`}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--site-divider)] pb-4">
             <div className="flex items-center gap-2.5">
-              <span
-                className={`grid h-9 w-9 place-items-center rounded-xl transition-colors ${
-                  shieldActive
-                    ? 'bg-[#3b82f6]/20 text-[#93c5fd]'
-                    : 'bg-white/[0.06] text-[#9ba8bf]'
-                }`}
-              >
-                {shieldActive ? (
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Smartphone className="h-4 w-4" aria-hidden="true" />
-                )}
-              </span>
+              {shieldActive ? (
+                <ShieldCheck
+                  className="h-5 w-5 text-[var(--site-accent-soft)]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Smartphone
+                  className="h-5 w-5 text-[var(--site-text-secondary)]"
+                  aria-hidden="true"
+                />
+              )}
               <div>
-                <p className="font-display text-sm font-bold text-[#f4f7fb]">
+                <p className="font-display text-sm font-bold text-[var(--site-text)]">
                   {shieldActive ? 'Evolve Shield Active' : 'Unprotected Phone State'}
                 </p>
-                <p className="text-[11px] text-[#8d9cb8]">
+                <p className="text-[11px] text-[var(--site-text-secondary)]">
                   {shieldActive
                     ? 'Only your study allowlist stays open'
                     : 'Every app competes for your attention'}
@@ -123,81 +122,93 @@ export function FocusShieldShowcase({ versionName }: FocusShieldShowcaseProps) {
             </div>
 
             <span
-              className={`font-mono text-[11px] font-semibold ${
-                shieldActive ? 'text-[#34d399]' : 'text-amber-300'
+              className={`font-mono text-xs font-medium ${
+                shieldActive ? 'text-[var(--site-accent-mint)]' : 'text-[var(--site-warn)]'
               }`}
             >
-              {shieldActive ? 'LOCKED IN' : 'SCATTERED'}
+              {shieldActive ? 'Locked in' : 'Scattered'}
             </span>
           </div>
 
-          <div className="mt-4 min-h-[214px]">
+          <div className="mt-2 min-h-[214px]">
             <AnimatePresence mode="wait">
               {shieldActive ? (
                 <motion.div
                   key="protected"
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-2.5"
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="divide-y divide-[var(--site-divider)]"
                 >
                   {PROTECTED_TOOLS.map((row) => (
                     <div
                       key={row.app}
-                      className="glass-well flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                      className="flex items-center justify-between gap-3 py-3.5"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-display text-xs font-semibold text-[#f4f7fb] sm:text-sm">
+                        <p className="truncate font-display text-xs font-semibold text-[var(--site-text)] sm:text-sm">
                           {row.app}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#8d9cb8]">{row.detail}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-[var(--site-text-secondary)]">
+                          {row.detail}
+                        </p>
                       </div>
                       <span
-                        className={`shrink-0 font-mono text-[10px] font-semibold ${
-                          row.status === 'BLOCKED' ? 'text-[#8d9cb8]' : 'text-[#34d399]'
+                        className={`shrink-0 font-mono text-[11px] font-medium ${
+                          row.status === 'Blocked'
+                            ? 'text-[var(--site-text-muted)]'
+                            : 'text-[var(--site-accent-mint)]'
                         }`}
                       >
                         {row.status}
                       </span>
                     </div>
                   ))}
-                  <div className="flex items-center justify-between pt-2 text-[11px] text-[#9eb2d4]">
+                  <div className="flex items-center justify-between pt-3.5 text-[11px] text-[var(--site-text-secondary)]">
                     <span className="flex items-center gap-1.5">
-                      <Lock className="h-3.5 w-3.5 text-[#60a5fa]" aria-hidden="true" />
-                      <span>We never sell your data. Not now, not ever.</span>
+                      <Lock
+                        className="h-3.5 w-3.5 text-[var(--site-accent-soft)]"
+                        aria-hidden="true"
+                      />
+                      <span>All filtering runs locally on your phone</span>
                     </span>
-                    <span className="font-mono tabular-nums text-[#60a5fa]">45:00</span>
+                    <span className="font-mono tabular-nums text-[var(--site-text)]">45:00</span>
                   </div>
                 </motion.div>
               ) : (
                 <motion.div
                   key="unprotected"
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="space-y-2.5"
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="divide-y divide-[var(--site-divider)]"
                 >
                   {DISTRACTION_FEED.map((row) => (
                     <div
                       key={row.app}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/30 px-4 py-3 opacity-85"
+                      className="flex items-center justify-between gap-3 py-3.5 opacity-90"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-display text-xs font-semibold text-[#e2e8f5] sm:text-sm">
+                        <p className="truncate font-display text-xs font-semibold text-[var(--site-text)] sm:text-sm">
                           {row.app}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-[#8d9cb8]">{row.detail}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-[var(--site-text-secondary)]">
+                          {row.detail}
+                        </p>
                       </div>
-                      <span className="shrink-0 font-mono text-[10px] text-amber-300 tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] text-[var(--site-warn)] tabular-nums">
                         {row.time}
                       </span>
                     </div>
                   ))}
-                  <div className="flex items-center justify-between pt-2 text-[11px] text-[#8d9cb8]">
+                  <div className="flex items-center justify-between pt-3.5 text-[11px] text-[var(--site-text-secondary)]">
                     <span className="flex items-center gap-1.5">
-                      <BellOff className="h-3.5 w-3.5 text-[#8d9cb8]" aria-hidden="true" />
+                      <BellOff
+                        className="h-3.5 w-3.5 text-[var(--site-text-muted)]"
+                        aria-hidden="true"
+                      />
                       <span>Tap &ldquo;With Evolve Shield&rdquo; to lock distractions out.</span>
                     </span>
                   </div>
