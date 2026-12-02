@@ -107,7 +107,7 @@ export function Footer({
           </p>
 
           <div className="shrink-0 sm:text-right">
-            <div className="mb-3 flex items-center gap-2 sm:justify-end">
+            <div className="mb-3 flex flex-wrap items-center gap-2 sm:justify-end">
               <span className="text-[11px] font-medium text-[var(--site-text-muted)]">Site theme:</span>
               <SiteThemeSwitcher
                 siteTheme={siteTheme}
@@ -116,7 +116,13 @@ export function Footer({
               />
             </div>
             <p className="text-[11px] text-[var(--site-text-secondary)]">
-              © {year} Evolve. We never sell your data.
+              © {year} Evolve. We never sell your data. · Support:{' '}
+              <a
+                href="mailto:phantomstrange5193@gmail.com?subject=Evolve%20Support"
+                className="allow-select font-medium underline underline-offset-4 hover:text-[var(--site-text)]"
+              >
+                phantomstrange5193@gmail.com
+              </a>
             </p>
             <p className="mt-1.5 flex items-baseline gap-2 text-[11px] text-[var(--site-text-muted)] sm:justify-end">
               <span>Developed by</span>

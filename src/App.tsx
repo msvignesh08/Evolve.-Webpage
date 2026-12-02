@@ -14,6 +14,7 @@ import { ProgressSection } from './components/ProgressSection';
 import { FocusShieldShowcase } from './components/FocusShieldShowcase';
 import { PermissionsSection } from './components/PermissionsSection';
 import { DownloadSection } from './components/DownloadSection';
+import { WhyWarningSection } from './components/WhyWarningSection';
 import { UpcomingReleaseSection } from './components/UpcomingReleaseSection';
 import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
@@ -411,6 +412,7 @@ export default function App() {
           <FocusShieldShowcase versionName={apkInfo?.versionName} />
           <PermissionsSection />
           <DownloadSection apkInfo={apkInfo} />
+          <WhyWarningSection />
           <UpcomingReleaseSection versionName={apkInfo?.versionName} />
           <FaqSection />
         </main>

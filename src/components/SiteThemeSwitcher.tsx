@@ -15,8 +15,29 @@ export function SiteThemeSwitcher({
   variant = 'popover',
 }: SiteThemeSwitcherProps) {
   const [open, setOpen] = useState(false);
+  const [popoverAlign, setPopoverAlign] = useState<'left' | 'right'>('right');
   const containerRef = useRef<HTMLDivElement>(null);
   const activeMeta = getSiteThemeMeta(siteTheme);
+
+  const togglePopover = () => {
+    setOpen((prev) => {
+      const next = !prev;
+      if (next && containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const spaceRight = window.innerWidth - rect.left;
+        const spaceLeft = rect.right;
+        // Prefer right-aligned dropdown if it fits without clipping left edge; otherwise align left
+        if (spaceLeft >= 272) {
+          setPopoverAlign('right');
+        } else if (spaceRight >= 272) {
+          setPopoverAlign('left');
+        } else {
+          setPopoverAlign(spaceRight >= spaceLeft ? 'left' : 'right');
+        }
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +80,7 @@ export function SiteThemeSwitcher({
             >
               <span
                 aria-hidden="true"
-                className="relative h-3 w-3 shrink-0 overflow-hidden rounded-[3px] border border-black/20"
+                className="relative h-3 w-3 shrink-0 overflow-hidden rounded-[3px] border border-[var(--site-control-border)]"
                 style={{ backgroundColor: theme.canvasSwatch }}
               >
                 <span
@@ -79,7 +100,7 @@ export function SiteThemeSwitcher({
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={togglePopover}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={`Site appearance: ${activeMeta.label}. Switch site theme`}
@@ -87,7 +108,7 @@ export function SiteThemeSwitcher({
       >
         <span
           aria-hidden="true"
-          className="relative h-3.5 w-3.5 shrink-0 overflow-hidden rounded-[3px] border border-black/25"
+          className="relative h-3.5 w-3.5 shrink-0 overflow-hidden rounded-[3px] border border-[var(--site-control-border)]"
           style={{ backgroundColor: activeMeta.canvasSwatch }}
         >
           <span
@@ -114,7 +135,9 @@ export function SiteThemeSwitcher({
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             role="listbox"
             aria-label="Choose site theme"
-            className="glass-surface absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-xl p-1.5 shadow-xl"
+            className={`glass-surface absolute top-[calc(100%+8px)] z-50 w-64 max-w-[calc(100vw-2rem)] rounded-xl p-1.5 shadow-xl ${
+              popoverAlign === 'left' ? 'left-0' : 'right-0'
+            }`}
           >
             {(['Light', 'Dark'] as const).map((groupName, gIdx) => (
               <div
@@ -146,7 +169,7 @@ export function SiteThemeSwitcher({
                         <div className="flex min-w-0 items-center gap-2.5">
                           <span
                             aria-hidden="true"
-                            className="relative h-5 w-5 shrink-0 overflow-hidden rounded-[5px] border border-black/20"
+                            className="relative h-5 w-5 shrink-0 overflow-hidden rounded-[5px] border border-[var(--site-control-border)]"
                             style={{ backgroundColor: theme.canvasSwatch }}
                           >
                             <span

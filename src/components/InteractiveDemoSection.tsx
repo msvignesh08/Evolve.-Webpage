@@ -141,7 +141,7 @@ export function InteractiveDemoSection({
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
           {/* Desktop / Tablet Framed Phone Simulator (always realistic dark hardware bezel) */}
           <div className="hidden flex-col items-center md:flex">
-            <div className="focus-app-sim-root relative w-full max-w-[356px] rounded-[40px] border border-black/25 bg-[#0e1116] p-3 shadow-2xl">
+            <div className="focus-app-sim-root relative w-full max-w-[356px] rounded-[40px] border border-[var(--site-control-border)] bg-[#0e1116] p-3 shadow-2xl">
               <FocusAppSimulator {...simProps} />
             </div>
             <p className="mt-3 text-center text-[11px] text-[var(--site-text-muted)]">

@@ -8,13 +8,21 @@ import {
   FileArchive,
   Info,
   Layers,
+  Lock,
+  Mail,
   Share2,
   ShieldAlert,
   ShieldCheck,
+  WifiOff,
 } from 'lucide-react';
 import { FocusLogo } from './FocusLogo';
 import { ANDROID_PERMISSIONS, NEVER_ACCESSED } from './PermissionsSection';
 import { ApkInfoResponse } from '../utils/apkInfo';
+import {
+  InstallWarningModal,
+  readSkipInstallWarning,
+  writeSkipInstallWarning,
+} from './InstallWarningModal';
 
 interface DownloadSectionProps {
   apkInfo?: ApkInfoResponse | null;
@@ -35,8 +43,8 @@ const INSTALL_STEPS = [
   },
   {
     step: '03',
-    title: 'Open Evolve & get back on track',
-    body: 'Pick your theme, choose your allowed apps, and start your first session — no account needed.',
+    title: 'Allow restricted access & open Evolve',
+    body: 'On Android 13+, open App info -> ⋮ -> Allow restricted settings to enable Usage & Accessibility access, then start focusing.',
   },
 ];
 
@@ -68,14 +76,14 @@ const APP_SCREENS = [
   },
   {
     module: '06 · Themes & Gift Vault',
-    title: '8 Themes, Voice Packs & Gift Drops',
+    title: '10 Themes, Voice Packs & Gift Drops',
     detail: 'Switch themes, buddy styles, and voice packs, and unlock rewards in the Gift Vault.',
   },
 ];
 
 const APK_ENTRIES = [
   { name: 'classes.dex', detail: 'Kotlin 2.0.21 + Compose runtime & Material 3 bytecode', size: '3.42 MB' },
-  { name: 'resources.arsc', detail: 'Compiled string tables, 8 theme palettes & adaptive styles', size: '1.18 MB' },
+  { name: 'resources.arsc', detail: 'Compiled string tables, 10 theme palettes & adaptive styles', size: '1.18 MB' },
   { name: 'res/drawable-* & mipmap-*', detail: '98 vector UI assets, squircle icons & timer skins', size: '1.76 MB' },
   { name: 'AndroidManifest.xml', detail: 'evolve://join deep link, FocusGuardService & alarm receiver', size: '24 KB' },
   { name: 'META-INF/ (14 files)', detail: 'APK v2/v3 signing block, manifest digests & Kotlin metadata', size: '806 KB' },
@@ -89,6 +97,10 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
   const [sharedFeedback, setSharedFeedback] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
   const [refreshedApkInfo, setRefreshedApkInfo] = useState<ApkInfoResponse | null>(null);
+  const [warningModalOpen, setWarningModalOpen] = useState(false);
+  const [skipInstallWarning, setSkipInstallWarning] = useState<boolean>(() =>
+    readSkipInstallWarning(),
+  );
 
   const effectiveApkInfo = refreshedApkInfo ?? apkInfo;
   const liveSha256 = effectiveApkInfo?.sha256 || null;
@@ -100,7 +112,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
       ? `${(effectiveApkInfo.sizeBytes / (1024 * 1024)).toFixed(2)} MB`
       : 'Pending APK';
   const displayApkName = 'Evolve.apk';
-  const displayPackageName = effectiveApkInfo?.packageName || 'com.vignesh.evolve';
+  const displayPackageName = effectiveApkInfo?.packageName || 'com.phantomstrange.evolve';
   const displayVersion = effectiveApkInfo?.versionName ? `v${effectiveApkInfo.versionName}` : 'v2.5.0';
   const displayVersionSuffix =
     effectiveApkInfo?.versionCode && effectiveApkInfo.versionCode > 0 ? ` (${effectiveApkInfo.versionCode})` : '';
@@ -120,10 +132,30 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
     }
   };
 
-  const handleDownloadClick = async () => {
-    setChecking(true);
+  const triggerProgrammaticDownload = (targetUrl: string) => {
+    const link = document.createElement('a');
+    link.href = targetUrl;
+    link.download = displayApkName;
+    if (isEmbedded) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  const executeDownload = async () => {
     setApkNotice(null);
 
+    if (isApkReady) {
+      setApkNotice('Download started. Match the SHA-256 checksum below before tapping Install.');
+      setShowGuide(true);
+      triggerProgrammaticDownload(downloadHref);
+      return;
+    }
+
+    setChecking(true);
     try {
       const infoRes = await fetch('/api/apk-info', { cache: 'no-store' });
       if (infoRes.ok) {
@@ -133,7 +165,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
           const targetUrl = latest.downloadUrl || '/Evolve.apk';
           setApkNotice('Download started. Match the SHA-256 checksum below before tapping Install.');
           setShowGuide(true);
-          window.location.assign(targetUrl);
+          triggerProgrammaticDownload(targetUrl);
           return;
         }
       }
@@ -150,6 +182,30 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
     } finally {
       setChecking(false);
     }
+  };
+
+  const handleDownloadButtonClick = () => {
+    if (readSkipInstallWarning()) {
+      void executeDownload();
+      return;
+    }
+    setWarningModalOpen(true);
+  };
+
+  const handleContinueFromModal = () => {
+    setWarningModalOpen(false);
+    void executeDownload();
+  };
+
+  const handleWhyFromModal = () => {
+    setWarningModalOpen(false);
+    window.setTimeout(() => {
+      const target = document.getElementById('why-warning');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.focus({ preventScroll: true });
+      }
+    }, 60);
   };
 
   const handleShare = async () => {
@@ -202,34 +258,15 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
             </div>
 
             <div className="flex w-full shrink-0 flex-col items-stretch sm:items-start lg:w-auto lg:min-w-[248px] lg:items-center">
-              {isApkReady ? (
-                <a
-                  href={downloadHref}
-                  download={displayApkName}
-                  target={isEmbedded ? '_blank' : undefined}
-                  rel={isEmbedded ? 'noopener noreferrer' : undefined}
-                  onClick={() => {
-                    setApkNotice(
-                      'Download started. Match the SHA-256 checksum below before tapping Install.',
-                    );
-                    setShowGuide(true);
-                  }}
-                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-6 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)] lg:w-auto"
-                >
-                  <span>Download APK</span>
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleDownloadClick}
-                  disabled={checking}
-                  className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-6 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)] disabled:opacity-70 lg:w-auto"
-                >
-                  <span>{checking ? 'Checking APK...' : 'Download APK'}</span>
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleDownloadButtonClick}
+                disabled={checking}
+                className="site-primary-btn inline-flex min-h-[50px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-6 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] hover:brightness-110 touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--site-accent)] disabled:opacity-70 lg:w-auto"
+              >
+                <span>{checking ? 'Checking APK...' : 'Download APK'}</span>
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </button>
 
               <div className="mt-2.5 flex items-center justify-center gap-2 text-xs text-[var(--site-text-secondary)]">
                 <span>{displayMinAndroid}</span>
@@ -239,7 +276,7 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                 <span>Zero data sold</span>
               </div>
 
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-4">
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
                 <button
                   type="button"
                   onClick={() => setShowGuide((prev) => !prev)}
@@ -276,6 +313,20 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                   )}
                 </button>
               </div>
+
+              {skipInstallWarning && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    writeSkipInstallWarning(false);
+                    setSkipInstallWarning(false);
+                    setWarningModalOpen(true);
+                  }}
+                  className="mt-1 text-[11px] font-medium text-[var(--site-text-muted)] underline-offset-4 hover:text-[var(--site-text)] hover:underline touch-manipulation"
+                >
+                  Show install heads-up again
+                </button>
+              )}
             </div>
           </div>
 
@@ -613,27 +664,96 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                   ))}
                 </div>
 
-                <div className="border-t border-[var(--site-divider)] pt-4 text-xs leading-relaxed text-[var(--site-text-secondary)]">
-                  <p className="font-display font-semibold text-[var(--site-text)]">
-                    Verify SHA-256 before installing on Android
-                  </p>
-                  <p className="mt-1">
-                    After downloading{' '}
-                    <code className="text-[var(--site-code-text)]">{displayApkName}</code>, inspect
-                    its SHA-256 hash using Android&apos;s Termux (
-                    <code className="text-[var(--site-code-text)]">
-                      sha256sum {displayApkName}
-                    </code>
-                    ), Windows (
-                    <code className="text-[var(--site-code-text)]">
-                      certutil -hashfile {displayApkName} SHA256
-                    </code>
-                    ), or macOS (
-                    <code className="text-[var(--site-code-text)]">
-                      shasum -a 256 {displayApkName}
-                    </code>
-                    ) and confirm it matches the checksum published above before tapping Install.
-                  </p>
+                {/* Animated Clean Build, Offline-Except-Rooms, Restricted Access & Support Panel */}
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.26, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  className="grid grid-cols-1 divide-y divide-[var(--site-divider)] overflow-hidden rounded-xl border border-[var(--site-divider)] bg-[var(--site-well-bg)] md:grid-cols-3 md:divide-x md:divide-y-0"
+                >
+                  <div className="flex items-start gap-2.5 p-4 text-xs leading-relaxed text-[var(--site-text-secondary)]">
+                    <ShieldCheck
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-accent-mint)]"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold text-[var(--site-text)]">
+                        Never contains a virus
+                      </p>
+                      <p className="mt-1">
+                        Clean build of <code className="text-[var(--site-code-text)]">{displayPackageName}</code>{' '}
+                        with zero ads, malware, or hidden trackers.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 p-4 text-xs leading-relaxed text-[var(--site-text-secondary)]">
+                    <WifiOff
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-accent-soft)]"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold text-[var(--site-text)]">
+                        Offline except in Rooms
+                      </p>
+                      <p className="mt-1">
+                        Never runs online in the background — stays 100% offline except when you
+                        actively join a Focus Room.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2.5 p-4 text-xs leading-relaxed text-[var(--site-text-secondary)]">
+                    <Lock
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--site-warn)]"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold text-[var(--site-text)]">
+                        Allow restricted settings
+                      </p>
+                      <p className="mt-1">
+                        Grant restricted access in Android App info (&lsquo;&#8942;&rsquo; menu &rarr;
+                        Allow restricted settings) so focus blocking works smoothly.
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                <div className="flex flex-col justify-between gap-3 border-t border-[var(--site-divider)] pt-4 text-xs leading-relaxed text-[var(--site-text-secondary)] sm:flex-row sm:items-center">
+                  <div>
+                    <p className="font-display font-semibold text-[var(--site-text)]">
+                      Verify SHA-256 before installing on Android
+                    </p>
+                    <p className="mt-1">
+                      After downloading{' '}
+                      <code className="text-[var(--site-code-text)]">{displayApkName}</code>, inspect
+                      its SHA-256 hash using Android&apos;s Termux (
+                      <code className="text-[var(--site-code-text)]">
+                        sha256sum {displayApkName}
+                      </code>
+                      ), Windows (
+                      <code className="text-[var(--site-code-text)]">
+                        certutil -hashfile {displayApkName} SHA256
+                      </code>
+                      ), or macOS (
+                      <code className="text-[var(--site-code-text)]">
+                        shasum -a 256 {displayApkName}
+                      </code>
+                      ) and confirm it matches the checksum published above before tapping Install.
+                    </p>
+                  </div>
+
+                  <a
+                    href="mailto:phantomstrange5193@gmail.com?subject=Evolve%20APK%20Support"
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-2 self-start rounded-lg border border-[var(--site-control-border)] bg-[var(--site-control-bg)] px-3.5 py-2 font-mono text-[11px] font-semibold text-[var(--site-text)] transition-colors hover:bg-[var(--site-control-hover)] sm:self-auto"
+                  >
+                    <Mail
+                      className="h-3.5 w-3.5 text-[var(--site-accent-soft)]"
+                      aria-hidden="true"
+                    />
+                    <span>phantomstrange5193@gmail.com</span>
+                  </a>
                 </div>
               </motion.div>
             )}
@@ -648,6 +768,14 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
           situations.
         </p>
       </div>
+
+      <InstallWarningModal
+        isOpen={warningModalOpen}
+        onClose={() => setWarningModalOpen(false)}
+        onContinueDownload={handleContinueFromModal}
+        onWhyClick={handleWhyFromModal}
+        onSkipPreferenceChange={setSkipInstallWarning}
+      />
     </section>
   );
 }

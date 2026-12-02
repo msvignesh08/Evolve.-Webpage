@@ -14,7 +14,7 @@ export function FocusLogo({ className = 'h-9 w-9' }: FocusLogoProps) {
 
   return (
     <span
-      className={`inline-grid shrink-0 place-items-center overflow-hidden rounded-[26%] border border-black/15 bg-[#11141a] ${className}`}
+      className={`inline-grid shrink-0 place-items-center overflow-hidden rounded-[26%] border border-[var(--site-control-border)] bg-[#11141a] ${className}`}
       aria-hidden="true"
     >
       <svg viewBox="0 0 36 36" fill="none" className="h-full w-full" aria-labelledby={titleId}>
@@ -33,7 +33,7 @@ export function FocusLogo({ className = 'h-9 w-9' }: FocusLogoProps) {
           cx="18"
           cy="18"
           r={r}
-          stroke="var(--site-accent-soft, #60a5fa)"
+          stroke="var(--site-logo-ring, #60a5fa)"
           strokeWidth="3.2"
           strokeLinecap="round"
           strokeDasharray={`${arcLength} ${circumference}`}

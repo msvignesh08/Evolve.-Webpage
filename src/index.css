@@ -34,6 +34,7 @@
   --site-accent-soft: #60a5fa;
   --site-accent-pale: #93c5fd;
   --site-accent-mint: #34d399;
+  --site-logo-ring: #60a5fa;
   --site-warn: #f59e0b;
   --site-btn-bg: #2563eb;
   --site-btn-text: #ffffff;
@@ -68,6 +69,7 @@
   --site-accent-soft: #1d4ed8;
   --site-accent-pale: #1e40af;
   --site-accent-mint: #047857;
+  --site-logo-ring: #60a5fa;
   --site-warn: #b45309;
   --site-btn-bg: #1d4ed8;
   --site-btn-text: #ffffff;
@@ -102,6 +104,7 @@
   --site-accent-soft: #18181b;
   --site-accent-pale: #27272a;
   --site-accent-mint: #15803d;
+  --site-logo-ring: #e4e4e7;
   --site-warn: #b45309;
   --site-btn-bg: #18181b;
   --site-btn-text: #fafafa;
@@ -136,6 +139,7 @@
   --site-accent-soft: #e4e4e7;
   --site-accent-pale: #fafafa;
   --site-accent-mint: #a1a1aa;
+  --site-logo-ring: #f4f4f5;
   --site-warn: #f59e0b;
   --site-btn-bg: #f4f4f5;
   --site-btn-text: #09090b;
@@ -170,6 +174,7 @@
   --site-accent-soft: #34d399;
   --site-accent-pale: #6ee7b7;
   --site-accent-mint: #34d399;
+  --site-logo-ring: #34d399;
   --site-warn: #f59e0b;
   --site-btn-bg: #047857;
   --site-btn-text: #ffffff;
@@ -204,6 +209,7 @@
   --site-accent-soft: #f59e0b;
   --site-accent-pale: #fbbf24;
   --site-accent-mint: #34d399;
+  --site-logo-ring: #fbbf24;
   --site-warn: #f59e0b;
   --site-btn-bg: #f59e0b;
   --site-btn-text: #0d0b09;
