@@ -19,9 +19,14 @@ const FAQS = [
       'Android sandboxes every app, so blocking distractions needs separate toggles: Usage Access detects blocked apps, Display Over Other Apps shows the shield screen, Optional Accessibility guards Stricter Mode, Notifications & Battery exemption keep your timer alive on One UI/MIUI/Poco/Moto, and Exact Alarms start Study Plan blocks. Open the Permissions tab in the navigation bar for full details on each toggle.',
   },
   {
+    question: 'How do the Reel Limiter and App Timers work?',
+    answer:
+      'Set a daily cap on short-form Reels/Shorts scrolling with the Reel Limiter, and set a daily time limit for individual apps with App Timers. Once a limit is reached, that app is automatically blocked — and the only way to unlock extra time is by spending an Emergency Pass earned from completed focus sessions.',
+  },
+  {
     question: 'Can I customize dials, focus buddies, voice packs, and themes in Evolve?',
     answer:
-      'Yes. Evolve includes 10 built-in themes, 4 selectable timer dials (Classic Ring, Chrono Ticks, Minimal Orbit, and Split Arc), 5 animal companions (Cat, Dog, Panda, Rabbit, and Fox) switchable across 2D, 3D Flat, and 3D styles, plus in-app Voice Packs and toggles for glass effects and motivational quotes. Try them live in the Demo tab above.',
+      'Yes. Evolve includes 10 built-in themes, 5 selectable timer dials (12h Clock, Classic Ring, Chrono Ticks, Minimal Orbit, and Split Arc), Pomodoro presets with custom break lengths, 5 animal companions (Cat, Dog, Panda, Rabbit, and Fox) switchable across 2D, 3D Flat, and 3D styles, plus in-app Voice Packs and toggles for rim-lit Liquid Glass effects and motivational quotes. Try them live in the Demo tab above.',
   },
   {
     question: 'Can I study with friends via QR login or room codes?',

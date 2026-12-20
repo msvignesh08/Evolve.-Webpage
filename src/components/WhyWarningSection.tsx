@@ -69,10 +69,11 @@ export function WhyWarningSection() {
               Why Evolve asks for special permissions
             </h3>
             <p className="mt-2.5 text-sm leading-relaxed text-[var(--site-text-secondary)]">
-              Evolve is a study-focus app. To block distracting apps during focus sessions it uses
-              Android&apos;s Accessibility service, and it may ask for Usage access. Android treats
-              these permissions as sensitive and locks them behind &ldquo;Restricted settings&rdquo;
-              on APK installs — open{' '}
+              Evolve is a study-focus app. To block distracting apps, run the Reel Limiter, and
+              enforce daily App Timers (unlockable only with Emergency Passes), it uses
+              Android&apos;s Accessibility service and Usage access. Android treats these
+              permissions as sensitive and locks them behind &ldquo;Restricted settings&rdquo; on
+              APK installs — open{' '}
               <strong className="font-medium text-[var(--site-text)]">
                 App info &rarr; &#8942; &rarr; Allow restricted settings
               </strong>{' '}
@@ -229,14 +230,24 @@ export function WhyWarningSection() {
                   style={{ color: 'var(--site-accent-soft)' }}
                 >
                   Permissions guide
-                </a>{' '}
-                or email{' '}
+                </a>
+                , email{' '}
                 <a
-                  href="mailto:phantomstrange5193@gmail.com?subject=Evolve%20APK%20Install%20Help"
+                  href="mailto:msvignesh5193@gmail.com?subject=Evolve%20APK%20Install%20Help"
                   className="font-medium underline underline-offset-4 hover:opacity-80"
                   style={{ color: 'var(--site-accent-soft)' }}
                 >
-                  phantomstrange5193@gmail.com
+                  msvignesh5193@gmail.com
+                </a>
+                , or visit{' '}
+                <a
+                  href="https://msvigneshportfolio.vercel.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline underline-offset-4 hover:opacity-80"
+                  style={{ color: 'var(--site-accent-soft)' }}
+                >
+                  msvigneshportfolio.vercel.app
                 </a>
                 .
               </li>

@@ -3,15 +3,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDown, BellOff, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 
 const DISTRACTION_FEED = [
-  { app: 'Short Reels', detail: '34 new clips suggested while you were studying', time: 'now' },
-  { app: 'Social Feed', detail: '21 unread mentions pulling your attention away', time: '1m' },
+  { app: 'Short Reels', detail: '34+ endless clips suggested with zero daily cap', time: 'now' },
+  { app: 'Social Feed', detail: 'No app timer — hours slip away unnoticed', time: '1m' },
   { app: 'Video Stream', detail: 'Auto-play next episode queued in 5 seconds', time: '2m' },
 ];
 
 const PROTECTED_TOOLS = [
-  { app: 'Engineering Math', detail: '45 min deep work · Stricter lock active', status: 'Active' },
-  { app: 'Notes & Calculator', detail: 'Allowed study utilities open', status: 'Allowed' },
-  { app: 'Social & Video Apps', detail: 'Quietly paused until session completes', status: 'Blocked' },
+  { app: 'Reel Limiter', detail: 'Daily reel cap stops endless scrolling automatically', status: 'Guarded' },
+  { app: 'App Timers', detail: 'Blocks apps at limit · Unlock only via Emergency Pass', status: 'Locked' },
+  { app: 'Notes & Calculator', detail: 'Allowed study utilities open during sessions', status: 'Allowed' },
 ];
 
 interface FocusShieldShowcaseProps {

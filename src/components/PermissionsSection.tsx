@@ -31,7 +31,7 @@ export const ANDROID_PERMISSIONS: PermissionDetail[] = [
     required: true,
     asksFor: 'Special App Access toggle to read which app is currently open in the foreground.',
     usedFor:
-      'Checks the foreground app during a session so blocked apps are caught immediately.',
+      'Checks the foreground app during a session and tracks daily App Timer limits so apps lock automatically when time runs out.',
     awareness:
       'Checked in-memory on your phone only. Evolve does not log app history or upload usage data.',
   },
@@ -55,7 +55,7 @@ export const ANDROID_PERMISSIONS: PermissionDetail[] = [
     required: false,
     asksFor: 'Optional Accessibility toggle in Android Settings for anti-bypass protection.',
     usedFor:
-      'Blocks bypassing Stricter Mode via Android Settings and supports mid-session Uninstall Protection.',
+      'Powers the Reel Limiter (detecting short-form reel/shorts scrolling), blocks bypassing Stricter Mode via Android Settings, and supports Uninstall Protection.',
     awareness:
       'Android shows a generic system warning ("may observe actions or window content") for all Accessibility services. Evolve never reads passwords, chats, or typed text, and standard blocking works with this OFF.',
   },

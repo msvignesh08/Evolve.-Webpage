@@ -46,14 +46,9 @@ const OPEN_SOURCE_PACKAGES = [
 
 const GOOGLE_FONTS = [
   {
-    name: 'Bricolage Grotesque',
+    name: 'Inter',
     license: 'SIL Open Font License 1.1',
-    author: 'Atelier Triay / Google Fonts',
-  },
-  {
-    name: 'Public Sans',
-    license: 'SIL Open Font License 1.1',
-    author: 'U.S. Web Design System / Google Fonts',
+    author: 'Rasmus Andersson / Google Fonts',
   },
   {
     name: 'JetBrains Mono',
@@ -281,8 +276,8 @@ export function LegalModal({
                       Google Fonts Web Typography Notice
                     </h3>
                     <p className="mt-1">
-                      This website loads web fonts (Bricolage Grotesque, Public Sans, and JetBrains Mono)
-                      from Google Fonts (<code className="text-[var(--site-code-text)]">fonts.googleapis.com</code>{' '}
+                      This website loads web fonts (Inter and JetBrains Mono) from Google Fonts (
+                      <code className="text-[var(--site-code-text)]">fonts.googleapis.com</code>{' '}
                       and <code className="text-[var(--site-code-text)]">fonts.gstatic.com</code>). When your
                       browser fetches those font files, Google receives standard HTTP request
                       metadata (such as IP address and browser user-agent) subject to Google&apos;s

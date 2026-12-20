@@ -46,9 +46,9 @@ const RELEASE_HIGHLIGHTS: ReleaseHighlight[] = [
   },
   {
     id: 'timer-dials',
-    title: '03. Four Precision Timer Dial Faces',
-    subtitle: 'Classic Ring, Chrono Ticks, Minimal Orbit & Split Arc gauges',
-    hint: 'Switch timer faces directly below the dial or inside Settings to match your focus rhythm.',
+    title: '03. Five Precision Timer Dial Faces',
+    subtitle: '12h Clock, Classic Ring, Chrono Ticks, Minimal Orbit & Split Arc gauges',
+    hint: 'Switch timer faces inside the rim-lit Liquid Glass dial card or Settings to match your focus rhythm.',
     icon: ShieldCheck,
     variant: 'timer-dial',
   },
@@ -70,7 +70,7 @@ export function UpcomingReleaseSection({ versionName }: UpcomingReleaseSectionPr
   const [selectedId, setSelectedId] = useState<string>('buddies-3d');
   const [previewBuddy, setPreviewBuddy] = useState<BuddyId>('cat');
   const [previewBuddyStyle, setPreviewBuddyStyle] = useState<BuddyStyleId>('3d');
-  const [previewDial, setPreviewDial] = useState<DialStyleId>('chrono-ticks');
+  const [previewDial, setPreviewDial] = useState<DialStyleId>('classic-clock');
   const [previewVoice, setPreviewVoice] = useState<VoicePackId>('calm-coach');
   const apkVersionLabel = versionName ? `v${versionName}` : 'v2.5.0';
 
@@ -95,7 +95,7 @@ export function UpcomingReleaseSection({ versionName }: UpcomingReleaseSectionPr
               <span className="text-[var(--site-text-secondary)]">Built for deep focus.</span>
             </h2>
             <p className="mt-3.5 text-[15px] leading-relaxed text-[var(--site-text-secondary)] sm:mt-4 sm:text-base">
-              Test the newest Evolve modules interactively — five animal buddies in three render modes, in-app Voice Packs, QR Room login, four timer dials, and the Gift Vault.
+              Test the newest Evolve modules interactively — rim-lit Liquid Glass UI, five timer dials led by the 12h Clock face, five animal buddies in three render modes, Voice Packs, QR Room login, and the Gift Vault.
             </p>
           </div>
 
@@ -242,7 +242,7 @@ export function UpcomingReleaseSection({ versionName }: UpcomingReleaseSectionPr
                         </span>
                       </div>
                       <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
-                        {DIAL_STYLES.map((d) => {
+                        {DIAL_STYLES.map((d, idx) => {
                           const active = previewDial === d.id;
                           return (
                             <button
@@ -253,7 +253,9 @@ export function UpcomingReleaseSection({ versionName }: UpcomingReleaseSectionPr
                                 setSelectedId(mod.id);
                                 setPreviewDial(d.id);
                               }}
-                              className={`min-h-[36px] rounded-xl border px-2.5 text-left text-[10px] font-semibold transition-colors touch-manipulation ${
+                              className={`min-h-[36px] rounded-xl border px-2.5 text-left text-[10px] font-semibold transition-all touch-manipulation ${
+                                idx === 0 ? 'col-span-2' : ''
+                              } ${
                                 active
                                   ? 'border-[var(--site-accent)] bg-[var(--site-control-hover)] text-[var(--site-text)]'
                                   : 'border-[var(--site-divider)] bg-[var(--site-well-bg)] text-[var(--site-text-secondary)] hover:text-[var(--site-text)]'

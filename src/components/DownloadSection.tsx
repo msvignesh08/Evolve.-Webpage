@@ -50,9 +50,9 @@ const INSTALL_STEPS = [
 
 const APP_SCREENS = [
   {
-    module: '01 · Home, Buddies & Voice',
-    title: '4 Timer Dials, 5 Buddies & Voice Packs',
-    detail: 'Pick Cat, Dog, Panda, Rabbit, or Fox in 2D, 3D Flat, or 3D alongside custom dial faces and voice cues.',
+    module: '01 · Focus, Today & Dials',
+    title: '5 Timer Dials, Pomodoro & Liquid Glass',
+    detail: 'Switch between Focus & Today views, the 12h Clock dial, Pomodoro presets, 5 buddies, and voice cues in a rim-lit glass UI.',
   },
   {
     module: '02 · Focus Rooms QR',
@@ -70,9 +70,9 @@ const APP_SCREENS = [
     detail: 'Consistency heatmap, focused minutes, subject breakdown, and earned emergency passes.',
   },
   {
-    module: '05 · App Allowlist',
-    title: 'Custom App Groups',
-    detail: 'Keep Phone, Notes, or Calculator open while blocking social and video distractions.',
+    module: '05 · Limits & Allowlist',
+    title: 'Reel Limiter, App Timers & Allowlist',
+    detail: 'Cap daily reel scrolling and set per-app timers — once blocked, apps unlock only by spending an Emergency Pass.',
   },
   {
     module: '06 · Themes & Gift Vault',
@@ -745,14 +745,14 @@ export function DownloadSection({ apkInfo = null }: DownloadSectionProps) {
                   </div>
 
                   <a
-                    href="mailto:phantomstrange5193@gmail.com?subject=Evolve%20APK%20Support"
+                    href="mailto:msvignesh5193@gmail.com?subject=Evolve%20APK%20Support"
                     className="inline-flex min-h-[38px] shrink-0 items-center gap-2 self-start rounded-lg border border-[var(--site-control-border)] bg-[var(--site-control-bg)] px-3.5 py-2 font-mono text-[11px] font-semibold text-[var(--site-text)] transition-colors hover:bg-[var(--site-control-hover)] sm:self-auto"
                   >
                     <Mail
                       className="h-3.5 w-3.5 text-[var(--site-accent-soft)]"
                       aria-hidden="true"
                     />
-                    <span>phantomstrange5193@gmail.com</span>
+                    <span>msvignesh5193@gmail.com</span>
                   </a>
                 </div>
               </motion.div>

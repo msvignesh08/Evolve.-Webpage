@@ -115,7 +115,12 @@ export const THEMES: ThemeDef[] = [
   },
 ];
 
-export type DialStyleId = 'classic-ring' | 'chrono-ticks' | 'minimal-orbit' | 'split-arc';
+export type DialStyleId =
+  | 'classic-clock'
+  | 'classic-ring'
+  | 'chrono-ticks'
+  | 'minimal-orbit'
+  | 'split-arc';
 
 export interface DialStyleDef {
   id: DialStyleId;
@@ -124,10 +129,57 @@ export interface DialStyleDef {
 }
 
 export const DIAL_STYLES: DialStyleDef[] = [
+  { id: 'classic-clock', name: '12h Clock', detail: 'Numbered blue bezel & ticks' },
   { id: 'classic-ring', name: 'Classic Ring', detail: 'Smooth gradient arc' },
   { id: 'chrono-ticks', name: 'Chrono Ticks', detail: '60-second precision bezel' },
   { id: 'minimal-orbit', name: 'Minimal Orbit', detail: 'Orbiting focus marker' },
   { id: 'split-arc', name: 'Split Arc', detail: 'Dual-track segmented gauge' },
+];
+
+export interface PomodoroPreset {
+  id: string;
+  label: string;
+  focusMins: number;
+  breakMins: number;
+  description: string;
+}
+
+export const POMODORO_PRESETS: PomodoroPreset[] = [
+  {
+    id: 'classic',
+    label: 'Classic · 25/5',
+    focusMins: 25,
+    breakMins: 5,
+    description: 'The original Pomodoro: 25 on, 5 off.',
+  },
+  {
+    id: 'sprint',
+    label: 'Short sprint · 15/3',
+    focusMins: 15,
+    breakMins: 3,
+    description: 'A quick momentum sprint: 15 on, 3 off.',
+  },
+  {
+    id: 'deep',
+    label: 'Deep work · 50/10',
+    focusMins: 50,
+    breakMins: 10,
+    description: 'Extended deep focus block: 50 on, 10 off.',
+  },
+  {
+    id: 'flow',
+    label: 'Flow 52/17 · 52/17',
+    focusMins: 52,
+    breakMins: 17,
+    description: 'Balanced flow rhythm: 52 on, 17 off.',
+  },
+  {
+    id: 'marathon',
+    label: 'Marathon · 90/20',
+    focusMins: 90,
+    breakMins: 20,
+    description: 'Full ultradian study cycle: 90 on, 20 off.',
+  },
 ];
 
 export type BuddyId = 'cat' | 'dog' | 'panda' | 'rabbit' | 'fox';

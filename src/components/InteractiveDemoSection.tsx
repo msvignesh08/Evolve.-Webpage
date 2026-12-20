@@ -92,7 +92,7 @@ export function InteractiveDemoSection({
               Try Evolve before you install.
             </h2>
             <p className="mt-3.5 text-[15px] leading-relaxed text-[var(--site-text-secondary)] sm:mt-4 sm:text-base">
-              Explore every screen of the Android app — 10 themes, 4 timer dials, Cat/Dog/Panda/Rabbit/Fox buddies in 2D, 3D Flat &amp; 3D, Voice Packs, Rooms QR login, and Gift Vault.
+              Explore every screen — Focus &amp; Today views (try the Reel Limiter &amp; App Timers with Emergency Pass unlock), Pomodoro presets, Liquid Glass rim lighting, 10 themes, 5 timer dials, 5 buddies, Voice Packs, and QR login.
             </p>
           </div>
 
@@ -141,7 +141,7 @@ export function InteractiveDemoSection({
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12">
           {/* Desktop / Tablet Framed Phone Simulator (always realistic dark hardware bezel) */}
           <div className="hidden flex-col items-center md:flex">
-            <div className="focus-app-sim-root relative w-full max-w-[356px] rounded-[40px] border border-[var(--site-control-border)] bg-[#0e1116] p-3 shadow-2xl">
+            <div className="focus-app-sim-root sim-phone-shell relative w-full max-w-[356px] rounded-[42px] p-3">
               <FocusAppSimulator {...simProps} />
             </div>
             <p className="mt-3 text-center text-[11px] text-[var(--site-text-muted)]">
@@ -206,8 +206,8 @@ export function InteractiveDemoSection({
               <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {[
                   {
-                    label: 'Glass effect',
-                    desc: 'Frosted translucent cards',
+                    label: 'Liquid Glass',
+                    desc: 'Frosted rim-lit cards',
                     active: glassEffect,
                     onClick: () => setGlassEffect(!glassEffect),
                   },
@@ -265,7 +265,7 @@ export function InteractiveDemoSection({
                 <div>
                   <p className="text-xs font-semibold text-[var(--site-text)]">Timer dial style</p>
                   <div className="mt-2 grid grid-cols-2 gap-1.5">
-                    {DIAL_STYLES.map((d) => {
+                    {DIAL_STYLES.map((d, idx) => {
                       const selected = d.id === dialStyle;
                       return (
                         <button
@@ -276,7 +276,9 @@ export function InteractiveDemoSection({
                             setShowAllowedAppsScreen(false);
                             setActiveTab('home');
                           }}
-                          className={`min-h-[42px] rounded-xl border px-3 py-1.5 text-left transition-colors active:scale-[0.98] touch-manipulation ${
+                          className={`min-h-[42px] rounded-xl border px-3 py-1.5 text-left transition-all active:scale-[0.98] touch-manipulation ${
+                            idx === 0 ? 'col-span-2' : ''
+                          } ${
                             selected
                               ? 'bg-[var(--site-control-hover)]'
                               : 'border-[var(--site-control-border)] bg-[var(--site-control-bg)] hover:bg-[var(--site-control-hover)]'

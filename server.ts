@@ -618,24 +618,23 @@ async function startHttpServer() {
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     if (isProd) {
-      res.setHeader(
-        'Content-Security-Policy',
-        [
-          "default-src 'self'",
-          "script-src 'self'",
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-          "font-src 'self' https://fonts.gstatic.com data:",
-          "img-src 'self' data: blob:",
-          "connect-src 'self'",
-          "frame-ancestors 'self'",
-          "base-uri 'self'",
-          "form-action 'self'",
-          'upgrade-insecure-requests',
-        ].join('; '),
-      );
-      if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+      const isHttpsRequest = req.secure || req.headers['x-forwarded-proto'] === 'https';
+      const cspDirectives = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob:",
+        "connect-src 'self'",
+        "frame-ancestors 'self'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ];
+      if (isHttpsRequest) {
+        cspDirectives.push('upgrade-insecure-requests');
         res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
       }
+      res.setHeader('Content-Security-Policy', cspDirectives.join('; '));
     }
     next();
   });

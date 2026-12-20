@@ -17,6 +17,7 @@ import { DownloadSection } from './components/DownloadSection';
 import { WhyWarningSection } from './components/WhyWarningSection';
 import { UpcomingReleaseSection } from './components/UpcomingReleaseSection';
 import { FaqSection } from './components/FaqSection';
+import { DeveloperStudioSection } from './components/DeveloperStudioSection';
 import { Footer } from './components/Footer';
 import { MobileInstallBar } from './components/MobileInstallBar';
 import { FullScreenDemoPage } from './components/FullScreenDemoPage';
@@ -56,7 +57,7 @@ export default function App() {
   // Shared FocusOS Simulator State (persists seamlessly between inline and 1:1 full-screen page)
   const [activeTab, setActiveTab] = useState<DemoTab>('home');
   const [themeId, setThemeId] = useState<ThemeId>('ios-blue');
-  const [dialStyle, setDialStyle] = useState<DialStyleId>('classic-ring');
+  const [dialStyle, setDialStyle] = useState<DialStyleId>('classic-clock');
   const [buddyId, setBuddyId] = useState<BuddyId>('cat');
   const [buddyStyle, setBuddyStyle] = useState<BuddyStyleId>('3d');
   const [voicePackId, setVoicePackId] = useState<VoicePackId>('calm-coach');
@@ -161,6 +162,45 @@ export default function App() {
       meta.content = getSiteThemeMeta(siteTheme).themeColor;
     }
   }, [siteTheme]);
+
+  // Pointer-reactive liquid glass diffraction & caustic hotspot tracking (zero React re-renders)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const selector =
+      '.site-primary-btn, .liquid-diffract-btn, a.glass-surface, button.glass-surface, a.glass-surface-highlight, button.glass-surface-highlight, .sim-liquid-chip';
+    let rafId = 0;
+    let lastEvent: PointerEvent | null = null;
+
+    const updateHotspot = () => {
+      rafId = 0;
+      const e = lastEvent;
+      if (!e || !(e.target instanceof Element)) return;
+      const el = e.target.closest<HTMLElement>(selector);
+      if (!el || el.classList.contains('sr-only')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const angle = (Math.atan2(y - rect.height / 2, x - rect.width / 2) * 180) / Math.PI + 90;
+      el.style.setProperty('--lg-x', `${x.toFixed(1)}px`);
+      el.style.setProperty('--lg-y', `${y.toFixed(1)}px`);
+      el.style.setProperty('--lg-angle', `${angle.toFixed(1)}deg`);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      lastEvent = e;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateHotspot);
+      }
+    };
+
+    document.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => {
+      document.removeEventListener('pointermove', onPointerMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   // Client-side anti-copy & casual source-inspection deterrents
   useEffect(() => {
@@ -415,6 +455,7 @@ export default function App() {
           <WhyWarningSection />
           <UpcomingReleaseSection versionName={apkInfo?.versionName} />
           <FaqSection />
+          <DeveloperStudioSection />
         </main>
         <Footer
           onOpenLegal={(tab) => setSiteLegalTab(tab)}

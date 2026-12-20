@@ -20,4 +20,4 @@ services:
       - key: ASSET_RATE_LIMIT_MAX
         value: "300"
       - key: APK_RATE_LIMIT_MAX
-        value: "15"
+        value: "60"

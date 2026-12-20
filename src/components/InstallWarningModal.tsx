@@ -323,11 +323,11 @@ export function InstallWarningModal({
                     <span>Support:</span>
                   </span>
                   <a
-                    href="mailto:phantomstrange5193@gmail.com?subject=Evolve%20APK%20Support"
+                    href="mailto:msvignesh5193@gmail.com?subject=Evolve%20APK%20Support"
                     className="allow-select font-mono text-[11px] font-medium underline underline-offset-4 hover:opacity-80"
                     style={{ color: 'var(--site-accent-soft)' }}
                   >
-                    phantomstrange5193@gmail.com
+                    msvignesh5193@gmail.com
                   </a>
                 </motion.div>
               </motion.div>

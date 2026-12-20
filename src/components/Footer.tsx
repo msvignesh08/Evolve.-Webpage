@@ -1,4 +1,4 @@
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, ExternalLink } from 'lucide-react';
 import { FocusLogo } from './FocusLogo';
 import { LegalTab } from './LegalModal';
 import { SiteThemeSwitcher } from './SiteThemeSwitcher';
@@ -55,6 +55,9 @@ export function Footer({
             <a href="#download" className="transition-colors hover:text-[var(--site-text)]">
               Download
             </a>
+            <a href="#developer" className="transition-colors hover:text-[var(--site-text)]">
+              Developer
+            </a>
             <button
               type="button"
               onClick={() => onOpenLegal('privacy')}
@@ -101,10 +104,26 @@ export function Footer({
           </a>
         </div>
 
-        <div className="mt-5 flex flex-col justify-between gap-3 border-t border-[var(--site-divider)] pt-5 sm:flex-row sm:items-end">
-          <p className="max-w-[780px] text-[11px] leading-relaxed text-[var(--site-text-muted)]">
-            Evolve is an independent personal productivity tool provided &ldquo;AS IS&rdquo; without warranty of any kind, express or implied, and is not intended for safety-critical or emergency use. Android and Google Play are trademarks of Google LLC; Pantone is a registered trademark of Pantone LLC (Pantone-inspired theme shades are approximate digital matches); third-party app names shown in the web preview are illustrative examples with no affiliation. Web typography served via Google Fonts under the SIL Open Font License 1.1; open-source libraries licensed under MIT and ISC licenses.
-          </p>
+        <div className="mt-5 flex flex-col justify-between gap-4 border-t border-[var(--site-divider)] pt-5 sm:flex-row sm:items-end">
+          <div className="max-w-[760px] space-y-2.5">
+            <p className="text-[11px] leading-relaxed text-[var(--site-text-muted)]">
+              Evolve is an independent personal productivity tool provided &ldquo;AS IS&rdquo; without warranty of any kind, express or implied, and is not intended for safety-critical or emergency use. Android and Google Play are trademarks of Google LLC; Pantone is a registered trademark of Pantone LLC (Pantone-inspired theme shades are approximate digital matches); third-party app names shown in the web preview are illustrative examples with no affiliation. Web typography served via Google Fonts under the SIL Open Font License 1.1; open-source libraries licensed under MIT and ISC licenses.
+            </p>
+            <p className="text-xs leading-relaxed text-[var(--site-text-secondary)]">
+              Want a custom or animated website like this? Visit{' '}
+              <a
+                href="https://msvigneshportfolio.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold underline underline-offset-4 transition-opacity hover:opacity-80"
+                style={{ color: 'var(--site-accent-soft)' }}
+              >
+                <span>msvigneshportfolio.vercel.app</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>{' '}
+              to ask the developer to build your own site.
+            </p>
+          </div>
 
           <div className="shrink-0 sm:text-right">
             <div className="mb-3 flex flex-wrap items-center gap-2 sm:justify-end">
@@ -118,13 +137,13 @@ export function Footer({
             <p className="text-[11px] text-[var(--site-text-secondary)]">
               © {year} Evolve. We never sell your data. · Support:{' '}
               <a
-                href="mailto:phantomstrange5193@gmail.com?subject=Evolve%20Support"
+                href="mailto:msvignesh5193@gmail.com?subject=Evolve%20Support"
                 className="allow-select font-medium underline underline-offset-4 hover:text-[var(--site-text)]"
               >
-                phantomstrange5193@gmail.com
+                msvignesh5193@gmail.com
               </a>
             </p>
-            <p className="mt-1.5 flex items-baseline gap-2 text-[11px] text-[var(--site-text-muted)] sm:justify-end">
+            <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11px] text-[var(--site-text-muted)] sm:justify-end">
               <span>Developed by</span>
               <span
                 className="font-display text-sm font-semibold tracking-[-0.02em]"
@@ -133,7 +152,27 @@ export function Footer({
                 Phantomstrange
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-medium text-[var(--site-text)]">M S Vignesh</span>
+              <a
+                href="https://msvigneshportfolio.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-[var(--site-text)] underline decoration-[var(--site-control-border)] underline-offset-4 transition-colors hover:decoration-current"
+              >
+                <span>M S Vignesh</span>
+                <ExternalLink className="h-3 w-3 opacity-75" aria-hidden="true" />
+              </a>
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--site-text-muted)] sm:text-right">
+              Portfolio:{' '}
+              <a
+                href="https://msvigneshportfolio.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="allow-select font-mono text-[11px] font-medium underline underline-offset-4 transition-colors hover:text-[var(--site-text)]"
+                style={{ color: 'var(--site-accent-soft)' }}
+              >
+                msvigneshportfolio.vercel.app
+              </a>
             </p>
           </div>
         </div>
