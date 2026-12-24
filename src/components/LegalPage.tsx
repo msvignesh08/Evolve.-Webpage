@@ -291,7 +291,21 @@ export function LegalPage({
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                   , including the Limited Use requirements. We never use Google user data for
-                  advertising or sell it to third parties.
+                  advertising or sell it to third parties. Evolve. is strictly a personal
+                  productivity and study-focus application—it does not perform AI image or media
+                  generation and never uses Google APIs for AI NCII (AI-generated Non-Consensual
+                  Intimate Imagery) or any content prohibited by the{' '}
+                  <a
+                    href="https://developers.google.com/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--site-text)]"
+                    style={{ color: 'var(--site-accent-soft)' }}
+                  >
+                    <span>Google APIs Terms of Service</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                  .
                 </p>
               </section>
 
@@ -455,6 +469,25 @@ export function LegalPage({
                   endpoints, or use Focus Rooms to harass, spam, or share unlawful content. Focus
                   Rooms are optional and connect using a room join code or QR link; you are
                   responsible for the room codes and optional display names you choose to share.
+                </p>
+                <p>
+                  <strong className="text-[var(--site-text)]">
+                    Google APIs Terms of Service &amp; Prohibited Content:
+                  </strong>{' '}
+                  Evolve. is strictly a personal productivity and study-focus tool and does not
+                  provide AI image or media generation features. Any use related to AI NCII
+                  (AI-generated Non-Consensual Intimate Imagery) or any violation of the{' '}
+                  <a
+                    href="https://developers.google.com/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--site-text)]"
+                    style={{ color: 'var(--site-accent-soft)' }}
+                  >
+                    <span>Google APIs Terms of Service</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>{' '}
+                  is strictly prohibited.
                 </p>
               </section>
 

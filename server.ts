@@ -873,7 +873,7 @@ async function startHttpServer() {
               <h2>2. Focus Rooms &amp; Network Access</h2>
               <p>Core features work offline. Network access is used only when you actively join a Focus Room or redeem a gift code.</p>
               <h2>3. Google API Services &amp; Limited Use</h2>
-              <p>If you choose to connect an optional Google account, Evolve.&apos;s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</p>
+              <p>If you choose to connect an optional Google account, Evolve.&apos;s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Evolve. is strictly a personal productivity and study-focus app—it does not perform AI image or media generation and never uses Google APIs for AI NCII (AI-generated Non-Consensual Intimate Imagery) or any content prohibited by the Google APIs Terms of Service.</p>
               <h2>4. Cookies, Fonts &amp; Deletion</h2>
               <p>This website uses zero advertising or analytics cookies—only minimal local storage keys for consent and optional demo preferences. Inter and JetBrains Mono fonts are loaded from Google Fonts. Revoke permissions anytime in Android Settings or uninstall to clear local data.</p>
               <h2>5. Contact</h2>
@@ -893,8 +893,8 @@ async function startHttpServer() {
               <p>Evolve. provides timed focus sessions, a Reel Limiter, per-app Timers unlocked via Emergency Passes, and Study Plans for voluntary self-management. Do not rely on it for safety-critical or emergency situations.</p>
               <h2>2. Web Demo &amp; APK Provided &ldquo;As Is&rdquo;</h2>
               <p>The web demo is an illustrative UI simulation. All downloadable APK builds are provided &ldquo;AS IS&rdquo; without warranties of any kind. Download only from this official site and verify the SHA-256 checksum.</p>
-              <h2>3. Acceptable Use &amp; Liability</h2>
-              <p>Focus Rooms are optional and connect via join code or QR link. To the maximum extent permitted by law, M S Vignesh (Phantomstrange) is not liable for indirect or consequential damages arising from use of Evolve.</p>
+              <h2>3. Acceptable Use &amp; Google APIs Terms of Service</h2>
+              <p>Focus Rooms are optional and connect via join code or QR link. Evolve. does not offer AI image or media generation, and any use involving AI NCII (AI-generated Non-Consensual Intimate Imagery) or violations of the Google APIs Terms of Service is strictly prohibited. To the maximum extent permitted by law, M S Vignesh (Phantomstrange) is not liable for indirect or consequential damages arising from use of Evolve.</p>
               <h2>4. Contact</h2>
               <p>Email: <a href="mailto:msvignesh5193@gmail.com" style="color:#60a5fa;">msvignesh5193@gmail.com</a></p>
             </main>

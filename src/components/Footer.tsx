@@ -118,7 +118,16 @@ export function Footer({
         <div className="mt-5 flex flex-col justify-between gap-4 border-t border-[var(--site-divider)] pt-5 sm:flex-row sm:items-end">
           <div className="max-w-[760px] space-y-2.5">
             <p className="text-[11px] leading-relaxed text-[var(--site-text-muted)]">
-              Evolve is an independent personal productivity tool provided &ldquo;AS IS&rdquo; without warranty of any kind, express or implied, and is not intended for safety-critical or emergency use. Android and Google Play are trademarks of Google LLC; Pantone is a registered trademark of Pantone LLC (Pantone-inspired theme shades are approximate digital matches); third-party app names shown in the web preview are illustrative examples with no affiliation. Web typography served via Google Fonts under the SIL Open Font License 1.1; open-source libraries licensed under MIT and ISC licenses.
+              Evolve. is strictly an independent personal productivity and study-focus tool—it does not provide AI image or media generation and never uses Google APIs for AI NCII (AI-generated Non-Consensual Intimate Imagery) or any content prohibited by the{' '}
+              <a
+                href="https://developers.google.com/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 transition-colors hover:text-[var(--site-text)]"
+              >
+                Google APIs Terms of Service
+              </a>
+              . Evolve. is provided &ldquo;AS IS&rdquo; without warranty of any kind, express or implied, and is not intended for safety-critical or emergency use. Android and Google Play are trademarks of Google LLC; Pantone is a registered trademark of Pantone LLC (Pantone-inspired theme shades are approximate digital matches); third-party app names shown in the web preview are illustrative examples with no affiliation. Web typography served via Google Fonts under the SIL Open Font License 1.1; open-source libraries licensed under MIT and ISC licenses.
             </p>
             <p className="text-xs leading-relaxed text-[var(--site-text-secondary)]">
               Want a custom or animated website like this? Visit{' '}
