@@ -22,6 +22,7 @@ import { Footer } from './components/Footer';
 import { MobileInstallBar } from './components/MobileInstallBar';
 import { FullScreenDemoPage } from './components/FullScreenDemoPage';
 import { LegalModal, LegalTab } from './components/LegalModal';
+import { LegalPage } from './components/LegalPage';
 import { CookieConsent } from './components/CookieConsent';
 import {
   BuddyId,
@@ -50,7 +51,30 @@ import {
 } from './utils/siteThemes';
 import { ApkInfoResponse } from './utils/apkInfo';
 
+type PageRoute = '/' | '/privacy' | '/terms';
+
+function resolvePageRoute(pathname: string): PageRoute {
+  const clean = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (clean === '/privacy' || clean === '/privacy-policy' || clean === '/privacy.html') {
+    return '/privacy';
+  }
+  if (
+    clean === '/terms' ||
+    clean === '/terms-and-conditions' ||
+    clean === '/terms-of-service' ||
+    clean === '/terms.html'
+  ) {
+    return '/terms';
+  }
+  return '/';
+}
+
 export default function App() {
+  // Dedicated standalone routes for '/', '/privacy', and '/terms'
+  const [pageRoute, setPageRoute] = useState<PageRoute>(() =>
+    typeof window !== 'undefined' ? resolvePageRoute(window.location.pathname) : '/',
+  );
+
   // Website Theme ('signature' | 'dark' | 'phantom' | 'emerald')
   const [siteTheme, setSiteTheme] = useState<SiteThemeId>(DEFAULT_SITE_THEME);
 
@@ -366,19 +390,39 @@ export default function App() {
     }, 60);
   };
 
-  // Sync with Android hardware/gesture Back button & initial #demo-app hash
+  const navigateTo = (target: PageRoute) => {
+    setPageRoute(target);
+    if (window.location.pathname !== target || window.location.hash) {
+      window.history.pushState({ pageRoute: target }, '', target);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Sync document.title with active route for clarity & SEO/OAuth consistency
   useEffect(() => {
-    const syncFromHash = () => {
+    if (pageRoute === '/privacy') {
+      document.title = 'Privacy Policy — Evolve.';
+    } else if (pageRoute === '/terms') {
+      document.title = 'Terms & Conditions — Evolve.';
+    } else {
+      document.title = 'Evolve. — Android Focus Timer, Reel Limiter & App Blocker';
+    }
+  }, [pageRoute]);
+
+  // Sync with Android hardware/gesture Back button, browser history & initial #demo-app hash
+  useEffect(() => {
+    const syncFromLocation = () => {
+      setPageRoute(resolvePageRoute(window.location.pathname));
       const h = window.location.hash;
       setIsFullScreenDemo(h === '#demo-app');
     };
 
-    syncFromHash();
-    window.addEventListener('popstate', syncFromHash);
-    window.addEventListener('hashchange', syncFromHash);
+    syncFromLocation();
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
     return () => {
-      window.removeEventListener('popstate', syncFromHash);
-      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
     };
   }, []);
 
@@ -432,40 +476,53 @@ export default function App() {
           Skip to main content
         </a>
 
-        <Navbar onDemoClick={openFullScreenDemo} />
-        <main id="top">
-          <Hero
-            onOpenDemo={openFullScreenDemo}
+        {pageRoute === '/privacy' || pageRoute === '/terms' ? (
+          <LegalPage
+            route={pageRoute}
             siteTheme={siteTheme}
             onChangeSiteTheme={setSiteTheme}
+            onNavigate={navigateTo}
+            onOpenCookiePreferences={() => setCookieModalOpen(true)}
           />
-          <FeaturesBento />
-          <InteractiveDemoSection
-            {...simulatorProps}
-            siteTheme={siteTheme}
-            onChangeSiteTheme={setSiteTheme}
-            onOpenFullScreen={openFullScreenDemo}
-            onTriggerBlockedPopup={() => setBlockedPopupTrigger((n) => n + 1)}
-          />
-          <HowItWorks />
-          <ProgressSection />
-          <FocusShieldShowcase versionName={apkInfo?.versionName} />
-          <PermissionsSection />
-          <DownloadSection apkInfo={apkInfo} />
-          <WhyWarningSection />
-          <UpcomingReleaseSection versionName={apkInfo?.versionName} />
-          <FaqSection />
-          <DeveloperStudioSection />
-        </main>
-        <Footer
-          onOpenLegal={(tab) => setSiteLegalTab(tab)}
-          onOpenCookiePreferences={() => setCookieModalOpen(true)}
-          onDemoClick={openFullScreenDemo}
-          siteTheme={siteTheme}
-          onChangeSiteTheme={setSiteTheme}
-        />
+        ) : (
+          <>
+            <Navbar onDemoClick={openFullScreenDemo} />
+            <main id="top">
+              <Hero
+                onOpenDemo={openFullScreenDemo}
+                siteTheme={siteTheme}
+                onChangeSiteTheme={setSiteTheme}
+              />
+              <FeaturesBento />
+              <InteractiveDemoSection
+                {...simulatorProps}
+                siteTheme={siteTheme}
+                onChangeSiteTheme={setSiteTheme}
+                onOpenFullScreen={openFullScreenDemo}
+                onTriggerBlockedPopup={() => setBlockedPopupTrigger((n) => n + 1)}
+              />
+              <HowItWorks />
+              <ProgressSection />
+              <FocusShieldShowcase versionName={apkInfo?.versionName} />
+              <PermissionsSection />
+              <DownloadSection apkInfo={apkInfo} />
+              <WhyWarningSection />
+              <UpcomingReleaseSection versionName={apkInfo?.versionName} />
+              <FaqSection />
+              <DeveloperStudioSection />
+            </main>
+            <Footer
+              onOpenLegal={(tab) => setSiteLegalTab(tab)}
+              onNavigatePage={(path) => navigateTo(path)}
+              onOpenCookiePreferences={() => setCookieModalOpen(true)}
+              onDemoClick={openFullScreenDemo}
+              siteTheme={siteTheme}
+              onChangeSiteTheme={setSiteTheme}
+            />
 
-        {!isFullScreenDemo && !showCookieBanner && !cookieModalOpen && <MobileInstallBar />}
+            {!isFullScreenDemo && !showCookieBanner && !cookieModalOpen && <MobileInstallBar />}
+          </>
+        )}
 
         {isFullScreenDemo && (
           <FullScreenDemoPage

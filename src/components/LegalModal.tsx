@@ -435,7 +435,15 @@ export function LegalModal({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-end border-t border-[var(--site-divider)] px-5 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--site-divider)] px-5 py-3 sm:px-6">
+              <div className="flex items-center gap-4 text-[11px] text-[var(--site-text-secondary)]">
+                <a href="/privacy" className="underline underline-offset-4 hover:text-[var(--site-text)]">
+                  Full Privacy Policy
+                </a>
+                <a href="/terms" className="underline underline-offset-4 hover:text-[var(--site-text)]">
+                  Full Terms &amp; Conditions
+                </a>
+              </div>
               <button
                 type="button"
                 onClick={onClose}

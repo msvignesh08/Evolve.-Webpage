@@ -6,6 +6,7 @@ import { SiteThemeId } from '../utils/siteThemes';
 
 interface FooterProps {
   onOpenLegal: (tab: LegalTab) => void;
+  onNavigatePage: (path: '/privacy' | '/terms') => void;
   onOpenCookiePreferences: () => void;
   onDemoClick: () => void;
   siteTheme: SiteThemeId;
@@ -14,12 +15,22 @@ interface FooterProps {
 
 export function Footer({
   onOpenLegal,
+  onNavigatePage,
   onOpenCookiePreferences,
   onDemoClick,
   siteTheme,
   onChangeSiteTheme,
 }: FooterProps) {
   const year = new Date().getFullYear();
+
+  const handleLegalPageClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    path: '/privacy' | '/terms',
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigatePage(path);
+  };
 
   const handleDemoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (window.innerWidth < 768 || /android/i.test(navigator.userAgent)) {
@@ -58,13 +69,13 @@ export function Footer({
             <a href="#developer" className="transition-colors hover:text-[var(--site-text)]">
               Developer
             </a>
-            <button
-              type="button"
-              onClick={() => onOpenLegal('privacy')}
+            <a
+              href="/privacy"
+              onClick={(e) => handleLegalPageClick(e, '/privacy')}
               className="cursor-pointer transition-colors hover:text-[var(--site-text)] touch-manipulation"
             >
-              Privacy Notice
-            </button>
+              Privacy Policy
+            </a>
             <button
               type="button"
               onClick={() => onOpenLegal('cookies')}
@@ -79,13 +90,13 @@ export function Footer({
             >
               Cookie Preferences
             </button>
-            <button
-              type="button"
-              onClick={() => onOpenLegal('terms')}
+            <a
+              href="/terms"
+              onClick={(e) => handleLegalPageClick(e, '/terms')}
               className="cursor-pointer transition-colors hover:text-[var(--site-text)] touch-manipulation"
             >
-              Terms &amp; Disclaimers
-            </button>
+              Terms &amp; Conditions
+            </a>
             <button
               type="button"
               onClick={() => onOpenLegal('licenses')}

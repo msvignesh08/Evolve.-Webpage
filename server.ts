@@ -846,6 +846,118 @@ async function startHttpServer() {
 
     app.use('/assets', assetRateLimiter);
 
+    // Pre-rendered SEO / OAuth-verifier-friendly HTML for standalone /privacy and /terms pages
+    const legalHtmlCache = new Map<string, string>();
+    const renderLegalRouteHtml = (kind: 'privacy' | 'terms'): string | null => {
+      const cached = legalHtmlCache.get(kind);
+      if (cached) return cached;
+      if (!fs.existsSync(indexHtmlPath)) return null;
+      const baseHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+      const isPrivacy = kind === 'privacy';
+      const title = isPrivacy ? 'Privacy Policy — Evolve.' : 'Terms & Conditions — Evolve.';
+      const desc = isPrivacy
+        ? 'Privacy Policy for Evolve. — privacy-first Android focus timer, Reel Limiter, and app blocker. We never sell your data.'
+        : 'Terms & Conditions for Evolve. — Android focus timer, Reel Limiter, per-app Timers, and web preview.';
+      const bodyHtml = isPrivacy
+        ? `<div style="max-width:860px;margin:0 auto;padding:48px 24px;font-family:Inter,system-ui,sans-serif;color:#f3f6fc;line-height:1.65;">
+            <header style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:16px;">
+              <a href="/" style="color:#f3f6fc;text-decoration:none;font-weight:700;font-size:22px;">Evolve.</a>
+              <nav style="display:flex;gap:16px;font-size:14px;"><a href="/" style="color:#60a5fa;">Home</a><a href="/terms" style="color:#60a5fa;">Terms &amp; Conditions</a></nav>
+            </header>
+            <main style="padding-top:28px;">
+              <h1>Privacy Policy — Evolve.</h1>
+              <p><strong>Effective Date:</strong> December 24, 2026</p>
+              <p><strong>We never sell your data. Not now, not ever.</strong> Evolve. (com.phantomstrange.evolve) is an independent Android study-focus app developed by M S Vignesh (Phantomstrange). This website (https://evolve-buxq.onrender.com) requires no login to browse.</p>
+              <h2>1. On-Device Storage &amp; Permissions</h2>
+              <p>Focus history, study timetables, Reel Limiter caps, App Timers, Emergency Passes, and settings stay locally on your phone. Usage Access checks foreground apps for blocking and App Timers. Display Over Other Apps shows the blocking overlay. Optional Accessibility powers the Reel Limiter and Stricter Mode without reading chats, passwords, or screen content.</p>
+              <h2>2. Focus Rooms &amp; Network Access</h2>
+              <p>Core features work offline. Network access is used only when you actively join a Focus Room or redeem a gift code.</p>
+              <h2>3. Google API Services &amp; Limited Use</h2>
+              <p>If you choose to connect an optional Google account, Evolve.&apos;s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</p>
+              <h2>4. Cookies, Fonts &amp; Deletion</h2>
+              <p>This website uses zero advertising or analytics cookies—only minimal local storage keys for consent and optional demo preferences. Inter and JetBrains Mono fonts are loaded from Google Fonts. Revoke permissions anytime in Android Settings or uninstall to clear local data.</p>
+              <h2>5. Contact</h2>
+              <p>Email: <a href="mailto:msvignesh5193@gmail.com" style="color:#60a5fa;">msvignesh5193@gmail.com</a> · Portfolio: <a href="https://msvigneshportfolio.vercel.app" style="color:#60a5fa;">https://msvigneshportfolio.vercel.app</a></p>
+            </main>
+          </div>`
+        : `<div style="max-width:860px;margin:0 auto;padding:48px 24px;font-family:Inter,system-ui,sans-serif;color:#f3f6fc;line-height:1.65;">
+            <header style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:16px;">
+              <a href="/" style="color:#f3f6fc;text-decoration:none;font-weight:700;font-size:22px;">Evolve.</a>
+              <nav style="display:flex;gap:16px;font-size:14px;"><a href="/" style="color:#60a5fa;">Home</a><a href="/privacy" style="color:#60a5fa;">Privacy Policy</a></nav>
+            </header>
+            <main style="padding-top:28px;">
+              <h1>Terms &amp; Conditions — Evolve.</h1>
+              <p><strong>Effective Date:</strong> December 24, 2026</p>
+              <p>By using this website, the interactive web demo, or the Evolve. Android APK (com.phantomstrange.evolve), you agree to these Terms &amp; Conditions.</p>
+              <h2>1. Personal Productivity Tool</h2>
+              <p>Evolve. provides timed focus sessions, a Reel Limiter, per-app Timers unlocked via Emergency Passes, and Study Plans for voluntary self-management. Do not rely on it for safety-critical or emergency situations.</p>
+              <h2>2. Web Demo &amp; APK Provided &ldquo;As Is&rdquo;</h2>
+              <p>The web demo is an illustrative UI simulation. All downloadable APK builds are provided &ldquo;AS IS&rdquo; without warranties of any kind. Download only from this official site and verify the SHA-256 checksum.</p>
+              <h2>3. Acceptable Use &amp; Liability</h2>
+              <p>Focus Rooms are optional and connect via join code or QR link. To the maximum extent permitted by law, M S Vignesh (Phantomstrange) is not liable for indirect or consequential damages arising from use of Evolve.</p>
+              <h2>4. Contact</h2>
+              <p>Email: <a href="mailto:msvignesh5193@gmail.com" style="color:#60a5fa;">msvignesh5193@gmail.com</a></p>
+            </main>
+          </div>`;
+
+      const rendered = baseHtml
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/>/i,
+          `<meta name="description" content="${desc}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/i,
+          `<meta property="og:title" content="${title}" />`,
+        )
+        .replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<\/body>)/i, `<div id="root">${bodyHtml}</div>`);
+      legalHtmlCache.set(kind, rendered);
+      return rendered;
+    };
+
+    app.get(
+      [/^\/privacy\/?$/i, /^\/privacy-policy\/?$/i, /^\/privacy\.html$/i],
+      pageRateLimiter,
+      (req, res) => {
+        const html = renderLegalRouteHtml('privacy');
+        if (!html) {
+          res.status(503).send('Application build missing. Run npm run build.');
+          return;
+        }
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        if (req.method === 'HEAD') {
+          res.status(200).end();
+          return;
+        }
+        res.status(200).send(html);
+      },
+    );
+
+    app.get(
+      [
+        /^\/terms\/?$/i,
+        /^\/terms-and-conditions\/?$/i,
+        /^\/terms-of-service\/?$/i,
+        /^\/terms\.html$/i,
+      ],
+      pageRateLimiter,
+      (req, res) => {
+        const html = renderLegalRouteHtml('terms');
+        if (!html) {
+          res.status(503).send('Application build missing. Run npm run build.');
+          return;
+        }
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        if (req.method === 'HEAD') {
+          res.status(200).end();
+          return;
+        }
+        res.status(200).send(html);
+      },
+    );
+
     app.get(/^\/.+/, (req, res, next) => {
       const cleanPath = req.path.replace(/^\/+/, '');
       if (cleanPath.includes('..')) {
